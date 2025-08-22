@@ -1,0 +1,61 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.10.35201.131
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CloudDragon.Application", "..\CloudDragon.Application\CloudDragon.Application.csproj", "{080DA1D5-DA3D-4E03-B248-1C55C144DBAF}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CloudDragon.Domain", "..\CloudDragon.Domain\CloudDragon.Domain.csproj", "{D25840A9-B06A-4BFB-AFFE-E74341408BBC}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CloudDragon.Infrastructure", "..\CloudDragon.Infrastructure\CloudDragon.Infrastructure.csproj", "{48DC0861-5905-4900-85C7-3050D6F5F89B}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CloudDragon.Tests", "..\CloudDragon.Tests\CloudDragon.Tests.csproj", "{89E01672-7DB1-4213-9CC8-E1FDCBA3FA44}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{08E9D15B-12B1-4386-87C3-AF5A6F040500}"
+	ProjectSection(SolutionItems) = preProject
+		.gitignore = .gitignore
+		README.md = README.md
+	EndProjectSection
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CloudDragon.Web", "CloudDragon.Web\CloudDragon.Web.csproj", "{151074C3-BACE-4130-B6D6-DA54248745E3}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{080DA1D5-DA3D-4E03-B248-1C55C144DBAF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{080DA1D5-DA3D-4E03-B248-1C55C144DBAF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{080DA1D5-DA3D-4E03-B248-1C55C144DBAF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{080DA1D5-DA3D-4E03-B248-1C55C144DBAF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D25840A9-B06A-4BFB-AFFE-E74341408BBC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D25840A9-B06A-4BFB-AFFE-E74341408BBC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D25840A9-B06A-4BFB-AFFE-E74341408BBC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D25840A9-B06A-4BFB-AFFE-E74341408BBC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{48DC0861-5905-4900-85C7-3050D6F5F89B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{48DC0861-5905-4900-85C7-3050D6F5F89B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{48DC0861-5905-4900-85C7-3050D6F5F89B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{48DC0861-5905-4900-85C7-3050D6F5F89B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{89E01672-7DB1-4213-9CC8-E1FDCBA3FA44}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{89E01672-7DB1-4213-9CC8-E1FDCBA3FA44}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{89E01672-7DB1-4213-9CC8-E1FDCBA3FA44}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{89E01672-7DB1-4213-9CC8-E1FDCBA3FA44}.Release|Any CPU.Build.0 = Release|Any CPU
+		{151074C3-BACE-4130-B6D6-DA54248745E3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{151074C3-BACE-4130-B6D6-DA54248745E3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{151074C3-BACE-4130-B6D6-DA54248745E3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{151074C3-BACE-4130-B6D6-DA54248745E3}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{080DA1D5-DA3D-4E03-B248-1C55C144DBAF} = {08E9D15B-12B1-4386-87C3-AF5A6F040500}
+		{D25840A9-B06A-4BFB-AFFE-E74341408BBC} = {08E9D15B-12B1-4386-87C3-AF5A6F040500}
+		{48DC0861-5905-4900-85C7-3050D6F5F89B} = {08E9D15B-12B1-4386-87C3-AF5A6F040500}
+		{89E01672-7DB1-4213-9CC8-E1FDCBA3FA44} = {08E9D15B-12B1-4386-87C3-AF5A6F040500}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {C1E6E205-4239-48A7-90FA-0F7EF64D8A8D}
+	EndGlobalSection
+EndGlobal

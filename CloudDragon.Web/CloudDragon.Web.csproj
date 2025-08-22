@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+	<PropertyGroup>
+		<TargetFramework>net8.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Content Remove="CharacterCard.razor" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="DotNetEnv" Version="3.1.1" />
+		<PackageReference Include="Microsoft.SemanticKernel" Version="1.61.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\CloudDragon.Application\CloudDragon.Application.csproj" />
+		<ProjectReference Include="..\..\CloudDragon.Domain\CloudDragon.Domain.csproj" />
+		<ProjectReference Include="..\..\CloudDragon.Infrastructure\CloudDragon.Infrastructure.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<UpToDateCheckInput Remove="CharacterCard.razor" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<_ContentIncludedByDefault Remove="CharacterCard.razor" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="Components\CharacterCard.razor" />
+	</ItemGroup>
+
+</Project>

@@ -1,0 +1,81 @@
+﻿.character-card {
+    border: 2px solid #444;
+    border-radius: 12px;
+    padding: 16px;
+    max-width: 400px;
+    background: #1e1e2f;
+    color: #f0f0f0;
+    font-family: 'Georgia', serif;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+    margin: auto;
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.stats span {
+    margin-right: 12px;
+}
+
+.stat-input {
+    width: 50px;
+    margin-left: 4px;
+    background: #2c2c3c;
+    color: #fff;
+    border: 1px solid #666;
+    border-radius: 4px;
+    padding: 2px 6px;
+}
+
+.character-image {
+    text-align: center;
+    margin: 12px 0;
+}
+
+.character-art {
+    max-width: 100%;
+    border-radius: 8px;
+    border: 1px solid #555;
+}
+
+.image-placeholder {
+    background: #333;
+    padding: 40px;
+    color: #aaa;
+    border-radius: 8px;
+}
+
+.traits {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.trait-icon {
+    width: 32px;
+    height: 32px;
+}
+
+.flavour {
+    text-align: center;
+    font-style: italic;
+    margin: 10px 0;
+    color: #d0cfcf;
+}
+
+.ability-scores {
+    text-align: center;
+    margin: 8px 0;
+    font-weight: bold;
+}
+
+.character-name {
+    text-align: center;
+    font-size: 1.5rem;
+    font-weight: bold;
+    margin-top: 12px;
+}

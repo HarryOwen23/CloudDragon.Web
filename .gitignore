@@ -1,0 +1,104 @@
+## Standard .NET Ignore Rules
+.env
+
+# Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+artifacts/
+
+# .NET Core
+project.lock.json
+project.fragment.lock.json
+
+# ASP.NET Scaffolding
+ScaffoldingReadMe.txt
+
+# NuGet Packages
+*.nupkg
+*.snupkg
+
+# Temporary Files
+~$*
+*~
+*.tmp
+*.bak
+*.swp
+
+# Code Coverage / Logs / Reports
+coverage*
+CodeCoverage/
+TestResults/
+[Bb]uild[Ll]og.*
+*.log
+*.trx
+*.coverage
+*.coveragejson
+
+# IDE Files
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Rider
+.idea/
+*.sln.iml
+
+# Visual Studio / VS Code
+.vs/
+.vscode/
+*.dbmdl
+*.psess
+*.vsp
+*.pdb
+
+# MSBuild
+*.binlog
+
+# MSTest/NUnit/XUnit
+TestResult.xml
+*.VisualState.xml
+nunit-*.xml
+
+# Entity Framework / Migrations
+Migrations/
+
+# Azure / Cosmos / Cloud SDK Specific
+AzureStorageEmulatorDb*
+local.settings.json
+*.azureuser
+*.cosmoscache
+*.cosmosdbtest*
+*.cosmoslog
+
+# Mock or Generated Test Files
+__snapshots__/
+mock_data/
+fixtures/
+*.Generated.cs
+
+# Secret files
+secrets.json
+appsettings.*.local.json
+*.key
+*.pem
+*.pfx
+
+# OS-specific
+.DS_Store
+Thumbs.db
+ehthumbs.db

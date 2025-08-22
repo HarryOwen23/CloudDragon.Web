@@ -1,0 +1,75 @@
+﻿@using Microsoft.AspNetCore.Components
+
+<div class="character-card">
+    <div class="card-header">
+        <div class="stats">
+            <span>HP: <input type="number" value="@HP" @onchange="OnHpChanged" class="stat-input" /></span>
+            <span>AC: <input type="number" value="@AC" @onchange="OnAcChanged" class="stat-input" /></span>
+        </div>
+        <div class="status-icons">
+            @* Placeholder for future status icons (e.g., stunned, poisoned) *@
+        </div>
+    </div>
+
+    <div class="character-image">
+        @if (!string.IsNullOrEmpty(ImageUrl))
+        {
+            <img src="@ImageUrl" alt="Character Image" class="character-art" />
+        }
+        else
+        {
+            <div class="image-placeholder">Drop image here</div>
+        }
+    </div>
+
+    <div class="traits">
+        @if (TraitIcons != null)
+        {
+            @foreach (var icon in TraitIcons)
+            {
+                <img src="@icon" class="trait-icon" alt="Trait" />
+            }
+        }
+    </div>
+
+    <div class="flavour">@FlavourLine</div>
+
+    <div class="ability-scores">
+        <div>STR: @STR DEX: @DEX CON: @CON</div>
+        <div>INT: @INT WIS: @WIS CHA: @CHA</div>
+    </div>
+
+    <div class="character-name">@Name</div>
+</div>
+
+@code {
+    [Parameter] public string Name { get; set; } = "Unnamed Hero";
+    [Parameter] public int HP { get; set; } = 10;
+    [Parameter] public int AC { get; set; } = 10;
+    [Parameter] public string ImageUrl { get; set; } = string.Empty;
+    [Parameter] public List<string> TraitIcons { get; set; } = new();
+    [Parameter] public string FlavourLine { get; set; } = "Ready for adventure.";
+
+    [Parameter] public int STR { get; set; } = 10;
+    [Parameter] public int DEX { get; set; } = 10;
+    [Parameter] public int CON { get; set; } = 10;
+    [Parameter] public int INT { get; set; } = 10;
+    [Parameter] public int WIS { get; set; } = 10;
+    [Parameter] public int CHA { get; set; } = 10;
+
+    private void OnHpChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int newHp))
+        {
+            HP = newHp;
+        }
+    }
+
+    private void OnAcChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int newAc))
+        {
+            AC = newAc;
+        }
+    }
+}
