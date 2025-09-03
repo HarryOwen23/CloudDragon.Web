@@ -1,15 +1,18 @@
 ﻿using System;
 using System.Threading.Tasks;
-using CloudDragon.Infrastructure.AI;
+using CloudDragon.Application.Interfaces;
+using CloudDragon.Application.Services; 
+using CloudDragon.Infrastructure.AI;    
 using CloudDragon.Infrastructure.Config;
 using CloudDragon.Infrastructure.Persistence;
 using CloudDragon.Web.Components;
 using CloudDragon.Application.Mcp;
 using CloudDragon.Application.Mcp.Tasks;
-using CloudDragon.Application.Interfaces;    
-using CloudDragon.Application.Services;     
 using DotNetEnv;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.SemanticKernel;
 
@@ -34,21 +37,15 @@ namespace CloudDragon.Web
             // Create the web application builder (for config + services)
             var builder = WebApplication.CreateBuilder(args);
 
-            // Build configuration from appsettings.json + environment variables
-            var configuration = ConfigurationBuilderHelper.BuildConfiguration();
+            // Use builder.Configuration directly
+            var configuration = builder.Configuration;
 
             // Bind CosmosDbOptions from configuration for IOptions<T> injection
             builder.Services.Configure<CosmosDbOptions>(configuration.GetSection("CosmosDb"));
 
             // --- Infrastructure registrations ---
+            builder.Services.AddSingleton<CloudDragon.Application.Interfaces.ICosmosLoader, CloudDragon.Infrastructure.Persistence.Cosmos_Loader>();
 
-            // Register the Cosmos DB loader (infra class implements the shared application interface)
-            builder.Services.AddSingleton<CloudDragon.Infrastructure.Persistence.ICosmosLoader>(
-                sp => new CloudDragon.Infrastructure.Persistence.Cosmos_Loader(
-                    sp.GetRequiredService<IOptions<CosmosDbOptions>>()
-                ));
-
-            // Register the OpenAI query translator (for natural language -> Cosmos SQL)
             builder.Services.AddSingleton<IQueryTranslator, OpenAiQueryTranslator>(sp =>
             {
                 var apiKey = configuration["OpenAI:ApiKey"];
@@ -56,15 +53,16 @@ namespace CloudDragon.Web
                 return new OpenAiQueryTranslator(apiKey, model);
             });
 
-            // Character repository (wraps query translation and Cosmos logic)
-            builder.Services.AddSingleton<CosmosCharacterRepository>();
-            // Register ICharacterRepository to use CosmosCharacterRepository
+            // --- Repository registrations ---
             builder.Services.AddSingleton<ICharacterRepository>(sp =>
-                (ICharacterRepository)sp.GetRequiredService<CosmosCharacterRepository>());
+            {
+                var queryTranslator = sp.GetRequiredService<IQueryTranslator>();
+                var loader = sp.GetRequiredService<ICosmosLoader>();
+                var options = sp.GetRequiredService<IOptions<CosmosDbOptions>>().Value;
+                return (ICharacterRepository)new CosmosCharacterRepository(queryTranslator, loader, options);
+            });
 
-            // --- Core AI / Semantic Kernel ---
-
-            // Register the Microsoft.SemanticKernel Kernel with OpenAI ChatCompletion
+            // --- Core AI / Semantic Kernel registrations ---
             builder.Services.AddSingleton<Kernel>(sp =>
             {
                 var config = sp.GetRequiredService<IConfiguration>();
@@ -75,36 +73,39 @@ namespace CloudDragon.Web
                 kernelBuilder.AddOpenAIChatCompletion(model, apiKey);
                 return kernelBuilder.Build();
             });
-
-            // Bridge SK Kernel -> app's IKernel adapter (mockable)
             builder.Services.AddSingleton<IKernel>(sp =>
                 new KernelAdapter(sp.GetRequiredService<Kernel>()));
-
-            // Centralized SK service (prompt invocation + JSON fence cleanup)
             builder.Services.AddSingleton<SemanticKernelService>();
 
-            // --- Domain/application services required by plugins ---
-            // Replace CharacterService / StatBuilder with your actual concrete types if different.
+            // --- Domain/application service registrations ---
             builder.Services.AddSingleton<ICharacterService, CharacterService>(sp =>
                 new CharacterService(sp.GetRequiredService<ICharacterRepository>()));
-
             builder.Services.AddSingleton<IStatBuilder, StatBuilder>(sp =>
                 new StatBuilder(sp.GetService<IDiceRoller>()));
-            
-            // --- Plugins that depend on SemanticKernelService (and other services) ---
+
+            // --- Plugin registrations ---
             builder.Services.AddTransient<CharacterGenerationPlugin>();
             builder.Services.AddTransient<CharacterSheetBuilderPlugin>();
             // (register additional plugins here if needed)
+            builder.Services.AddSingleton<IKernel, KernelAdapter>();
+            builder.Services.AddScoped<DeckBuilderPlugin>();
+            builder.Services.AddScoped<CombatCardGeneratorPlugin>();
+            builder.Services.AddScoped<CharacterGenerationPlugin>();
+            builder.Services.AddScoped<CharacterSheetBuilderPlugin>();
+            builder.Services.AddScoped<EnemyAttackGeneratorPlugin>();
+            builder.Services.AddScoped<EnemyGenerationPlugin>();
+            builder.Services.AddScoped<PlayerAbilityGeneratorPlugin>();
+            builder.Services.AddScoped<WorldbuildingPlugin>();
 
-            // Razor Components (Blazor Server) with interactive rendering
+            // --- Blazor Server registrations ---
             builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 
-            // Example MCP tasks
+            var app = builder.Build();
+
+            // Example MCP tasks (run after app is built)
             var processor = new McpProcessor();
             processor.AddTask(new PrintTask("Welcome to CloudDragon!"));
-            await processor.ExecuteAllTasksAsync();
-
-            var app = builder.Build();
+            await processor.ExecuteAllTasksAsync().ConfigureAwait(false);
 
             // Middleware
             if (!app.Environment.IsDevelopment())
