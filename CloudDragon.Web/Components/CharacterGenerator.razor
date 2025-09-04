@@ -1,0 +1,60 @@
+@using CloudDragon.Application.Interfaces
+@using CloudDragon.Application.DTOs
+
+@page "/character-generator"
+@inject ICharacterService CharacterService
+
+<h3>Character Generator</h3>
+
+<div class="mb-3">
+    <label for="prompt">Character Prompt:</label>
+    <input id="prompt" class="form-control" @bind="Prompt" placeholder="Describe your character..." />
+</div>
+
+<button class="btn btn-primary" @onclick="GenerateCharacter" disabled="@IsLoading">
+    @(IsLoading ? "Generating..." : "Generate Character")
+</button>
+
+@if (ErrorMessage != null)
+{
+    <div class="alert alert-danger mt-3">@ErrorMessage</div>
+}
+
+@if (GeneratedCharacter != null)
+{
+    <div class="mt-3">
+        <h4>@GeneratedCharacter.Name</h4>
+        <p><strong>Class:</strong> @GeneratedCharacter.Class</p>
+        <p><strong>Race:</strong> @GeneratedCharacter.Race</p>
+        <p><strong>Level:</strong> @GeneratedCharacter.Level</p>
+        <p><strong>Backstory:</strong> @GeneratedCharacter.Backstory</p>
+        <!-- Add more fields as needed -->
+    </div>
+}
+
+@code {
+    private string Prompt { get; set; } = string.Empty;
+    private CharacterDto? GeneratedCharacter;
+    private bool IsLoading = false;
+    private string? ErrorMessage;
+
+    private async Task GenerateCharacter()
+    {
+        IsLoading = true;
+        ErrorMessage = null;
+        GeneratedCharacter = null;
+        try
+        {
+            // Pass the prompt to service if supported
+            GeneratedCharacter = await CharacterService.GenerateCharacterAsync(Prompt);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Error: {ex.Message}";
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+}

@@ -12,6 +12,8 @@ namespace CloudDragon.Application.Services
         private readonly CombatCardGeneratorPlugin _combatCardGen;
         private readonly PlayerAbilityGeneratorPlugin _playerAbilityGen;
         private readonly WorldbuildingPlugin _worldbuilding;
+        private readonly NPCGenerationPlugin _npcgenerationplugin;
+
 
         public GameService(EnemyGenerationPlugin enemyGen, CharacterGenerationPlugin charGen, CombatCardGeneratorPlugin combatCardGen, PlayerAbilityGeneratorPlugin playerAbilityGen)
         {

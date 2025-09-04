@@ -79,7 +79,10 @@ namespace CloudDragon.Web
 
             // --- Domain/application service registrations ---
             builder.Services.AddSingleton<ICharacterService, CharacterService>(sp =>
-                new CharacterService(sp.GetRequiredService<ICharacterRepository>()));
+                new CharacterService(
+                    sp.GetRequiredService<ICharacterRepository>(),
+                    sp.GetRequiredService<CharacterGenerationPlugin>()
+                ));
             builder.Services.AddSingleton<IStatBuilder, StatBuilder>(sp =>
                 new StatBuilder(sp.GetService<IDiceRoller>()));
 
@@ -96,6 +99,11 @@ namespace CloudDragon.Web
             builder.Services.AddScoped<EnemyGenerationPlugin>();
             builder.Services.AddScoped<PlayerAbilityGeneratorPlugin>();
             builder.Services.AddScoped<WorldbuildingPlugin>();
+            builder.Services.AddScoped<NPCGeneratorPlugin>();
+            builder.Services.AddScoped<SpellAbilityPlugin>();
+            builder.Services.AddScoped<EncounterGeneratorPlugin>();
+            builder.Services.AddSingleton<IDiceRoller, DiceRoller>();
+            builder.Services.AddSingleton<Random>();
 
             // --- Blazor Server registrations ---
             builder.Services.AddRazorComponents().AddInteractiveServerComponents();
