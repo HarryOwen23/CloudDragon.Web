@@ -37,6 +37,13 @@ namespace CloudDragon.Web
             // Create the web application builder (for config + services)
             var builder = WebApplication.CreateBuilder(args);
 
+            // Create default configuration (appsettings.json + env vars)
+            builder.Services.AddRazorPages();
+            builder.Services.AddServerSideBlazor();
+
+            
+            // app.MapFallbackToPage("/_Host");
+
             // Use builder.Configuration directly
             var configuration = builder.Configuration;
 
@@ -49,7 +56,7 @@ namespace CloudDragon.Web
             builder.Services.AddSingleton<IQueryTranslator, OpenAiQueryTranslator>(sp =>
             {
                 var apiKey = configuration["OpenAI:ApiKey"];
-                var model = configuration["OpenAI:Model"] ?? "gpt-4";
+                var model = configuration["OpenAI:Model"] ?? "gpt-5-mini";
                 return new OpenAiQueryTranslator(apiKey, model);
             });
 
@@ -59,7 +66,8 @@ namespace CloudDragon.Web
                 var queryTranslator = sp.GetRequiredService<IQueryTranslator>();
                 var loader = sp.GetRequiredService<ICosmosLoader>();
                 var options = sp.GetRequiredService<IOptions<CosmosDbOptions>>().Value;
-                return (ICharacterRepository)new CosmosCharacterRepository(queryTranslator, loader, options);
+                var charRepository = new CosmosCharacterRepository(queryTranslator, loader, options);
+                return (ICharacterRepository) charRepository;
             });
 
             // --- Core AI / Semantic Kernel registrations ---
@@ -77,19 +85,10 @@ namespace CloudDragon.Web
                 new KernelAdapter(sp.GetRequiredService<Kernel>()));
             builder.Services.AddSingleton<SemanticKernelService>();
 
-            // --- Domain/application service registrations ---
-            builder.Services.AddSingleton<ICharacterService, CharacterService>(sp =>
-                new CharacterService(
-                    sp.GetRequiredService<ICharacterRepository>(),
-                    sp.GetRequiredService<CharacterGenerationPlugin>()
-                ));
-            builder.Services.AddSingleton<IStatBuilder, StatBuilder>(sp =>
-                new StatBuilder(sp.GetService<IDiceRoller>()));
-
             // --- Plugin registrations ---
             builder.Services.AddTransient<CharacterGenerationPlugin>();
             builder.Services.AddTransient<CharacterSheetBuilderPlugin>();
-            // (register additional plugins here if needed)
+
             builder.Services.AddSingleton<IKernel, KernelAdapter>();
             builder.Services.AddScoped<DeckBuilderPlugin>();
             builder.Services.AddScoped<CombatCardGeneratorPlugin>();
@@ -104,6 +103,15 @@ namespace CloudDragon.Web
             builder.Services.AddScoped<EncounterGeneratorPlugin>();
             builder.Services.AddSingleton<IDiceRoller, DiceRoller>();
             builder.Services.AddSingleton<Random>();
+
+            // --- Domain/application service registrations ---
+            builder.Services.AddScoped<ICharacterService, CharacterService>();
+            builder.Services.AddScoped<ICharacterRepository, CosmosCharacterRepository>();
+            builder.Services.AddScoped<CharacterGenerationPlugin>();
+            builder.Services.AddSingleton<IStatBuilder, StatBuilder>(sp =>
+                new StatBuilder(sp.GetService<IDiceRoller>()));
+
+      
 
             // --- Blazor Server registrations ---
             builder.Services.AddRazorComponents().AddInteractiveServerComponents();
