@@ -1,5 +1,6 @@
 using CloudDragon.Web.Components;
-
+using CloudDragon.Application.Interfaces;
+using CloudDragon.Application.Services;
 namespace CloudDragon.Web
 {
     public class Program
@@ -12,18 +13,23 @@ namespace CloudDragon.Web
             builder.Services.AddRazorComponents()
                 .AddInteractiveServerComponents();
 
+            // Register EnemyGenerationPlugin if needed
+            builder.Services.AddScoped<EnemyGenerationPlugin>();
+            builder.Services.AddScoped<NPCGeneratorPlugin>();
+
+            // Register the correct EnemyGenerationService
+            builder.Services.AddScoped<IEnemyGenerationService, EnemyGenerationService>();
+
             var app = builder.Build();
 
             // Configure the HTTP request pipeline.
             if (!app.Environment.IsDevelopment())
             {
                 app.UseExceptionHandler("/Error");
-                // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
                 app.UseHsts();
             }
 
             app.UseHttpsRedirection();
-
             app.UseStaticFiles();
             app.UseAntiforgery();
 

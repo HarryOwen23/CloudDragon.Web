@@ -1,0 +1,262 @@
+@page "/worldbuilder"
+@inject WorldbuildingPlugin WorldbuildingPlugin
+@using CloudDragon.Application.Services
+@inject IJSRuntime JSRuntime
+
+<h1>World Builder</h1>
+
+<div class="mb-3">
+    <label for="creationMode" class="form-label">Creation Mode:</label>
+    <select id="creationMode" class="form-select" @bind="SelectedMode">
+        <option value="Manual">Manual</option>
+        <option value="Prompt">Prompt</option>
+        <option value="Mixed">Mixed</option>
+    </select>
+</div>
+
+<div class="mb-3">
+    <label for="elementType" class="form-label">Element Type:</label>
+    <select id="elementType" class="form-select" @bind="SelectedType">
+        <option value="Location">Location</option>
+        <option value="Faction">Faction</option>
+        <option value="NPC">NPC</option>
+        <option value="Item">Item</option>
+        <option value="Deity">Deity</option>
+        <option value="Lore">Lore</option>
+        <option value="Hook">Hook</option>
+        <option value="Monster">Monster</option>
+        <option value="Custom">Custom</option>
+    </select>
+</div>
+
+@if (SelectedMode != "Prompt")
+{
+    <div class="mb-3">
+        <label for="elementName" class="form-label">Name:</label>
+        <input id="elementName" class="form-control" @bind="ElementName" />
+    </div>
+    <div class="mb-3">
+        <label for="elementSummary" class="form-label">Summary:</label>
+        <input id="elementSummary" class="form-control" @bind="ElementSummary" />
+    </div>
+    <div class="mb-3">
+        <label for="elementDetails" class="form-label">Details:</label>
+        <textarea id="elementDetails" class="form-control" @bind="ElementDetails"></textarea>
+    </div>
+    <div class="mb-3">
+        <label for="elementTags" class="form-label">Tags (comma separated):</label>
+        <input id="elementTags" class="form-control" @bind="ElementTags" />
+    </div>
+}
+
+<div class="mb-3">
+    <label for="worldPrompt" class="form-label">Describe your world / creative brief:</label>
+    <input id="worldPrompt" class="form-control" @bind="WorldPrompt" />
+</div>
+
+<button class="btn btn-primary" @onclick="GenerateWorld">Create World Element</button>
+<button class="btn btn-outline-secondary" @onclick="CopyRawJson">Copy JSON</button>
+
+@if (!string.IsNullOrEmpty(FeedbackMessage))
+{
+    <div class="alert @FeedbackClass mt-3">@FeedbackMessage</div>
+}
+
+@if (GeneratedElement != null)
+{
+    <div class="mt-4">
+        <h3>@GeneratedElement.Name (@GeneratedElement.Type)</h3>
+        <p><strong>Prompt Used:</strong> @WorldPrompt</p>
+        <p><strong>Summary:</strong> @GeneratedElement.Summary</p>
+        @if (!string.IsNullOrWhiteSpace(GeneratedElement?.Details))
+        {
+            <div class="mb-2">
+                <strong>Details:</strong>
+                <Markdown>@GeneratedElement.Details</Markdown>
+            </div>
+        }
+        <p><strong>Tags:</strong> @GeneratedElement.Tags</p>
+        <p><strong>Source:</strong> @GeneratedElement.Source</p>
+        <p><strong>Version:</strong> @GeneratedElement.Version</p>
+        <p><strong>Created By:</strong> @GeneratedElement.CreatedBy</p>
+        <p><strong>Created At:</strong> @GeneratedElement.CreatedAt.ToString("g")</p>
+        <p><strong>Modified By:</strong> @GeneratedElement.ModifiedBy</p>
+        <p><strong>Modified At:</strong> @GeneratedElement.ModifiedAt.ToString("g")</p>
+        @if (GeneratedElement.ParentIds?.Any() == true)
+        {
+            <p><strong>Parent IDs:</strong> @string.Join(", ", GeneratedElement.ParentIds)</p>
+        }
+        @if (GeneratedElement.RelatedIds?.Any() == true)
+        {
+            <p><strong>Related IDs:</strong> @string.Join(", ", GeneratedElement.RelatedIds)</p>
+        }
+        @if (GeneratedElement.CampaignIds?.Any() == true)
+        {
+            <p><strong>Campaign IDs:</strong> @string.Join(", ", GeneratedElement.CampaignIds)</p>
+        }
+        @if (GeneratedElement.CharacterIds?.Any() == true)
+        {
+            <p><strong>Character IDs:</strong> @string.Join(", ", GeneratedElement.CharacterIds)</p>
+        }
+        <WorldElementComments ElementId="@GeneratedElement.Id" WorldbuildingPlugin="@WorldbuildingPlugin" />
+        <details>
+            <summary>Show Raw Output</summary>
+            <pre>@System.Text.Json.JsonSerializer.Serialize(GeneratedElement, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })</pre>
+        </details>
+    </div>
+}
+
+@if (IsLoading)
+{
+    <div class="spinner-border text-primary"></div>
+    <span>Generating world element...</span>
+}
+
+<hr />
+
+<h2>Existing World Elements</h2>
+@if (WorldElements == null)
+{
+    <div class="spinner-border text-primary"></div>
+    <span>Loading...</span>
+}
+else if (WorldElements.Count == 0)
+{
+    <p>No world elements found.</p>
+}
+else
+{
+    <ul class="list-group">
+        @foreach (var element in WorldElements)
+        {
+            <li class="list-group-item">
+                <strong>@element.Name</strong> (@element.Type)
+                <br />
+                <span>@element.Summary</span>
+                <button class="btn btn-link" @onclick="() => SelectElement(element.Id)">View</button>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private string SelectedMode = "Prompt";
+    private string SelectedType = "Location";
+    private string ElementName = string.Empty;
+    private string ElementSummary = string.Empty;
+    private string ElementDetails = string.Empty;
+    private string ElementTags = string.Empty;
+    private string WorldPrompt = string.Empty;
+    private string FeedbackMessage = string.Empty;
+    private string FeedbackClass = "alert-success";
+    private WorldbuildingPlugin.WorldElementDto? GeneratedElement;
+    private List<WorldbuildingPlugin.WorldElementDto>? WorldElements;
+    private bool IsLoading = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadWorldElements();
+    }
+
+    private async Task LoadWorldElements()
+    {
+        WorldElements = await WorldbuildingPlugin.GetElementsAsync();
+        StateHasChanged();
+    }
+
+    private async Task GenerateWorld()
+    {
+        IsLoading = true;
+        StateHasChanged();
+
+        FeedbackMessage = string.Empty;
+        FeedbackClass = "alert-success";
+        IsLoading = true;
+
+        // Validation
+        if (SelectedMode == "Manual" || SelectedMode == "Mixed")
+        {
+            if (string.IsNullOrWhiteSpace(ElementName))
+            {
+                FeedbackMessage = "Name is required for Manual and Mixed modes.";
+                FeedbackClass = "alert-danger";
+                IsLoading = false;
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(ElementSummary))
+            {
+                FeedbackMessage = "Summary is required for Manual and Mixed modes.";
+                FeedbackClass = "alert-danger";
+                IsLoading = false;
+                return;
+            }
+        }
+        if (SelectedMode == "Prompt" && string.IsNullOrWhiteSpace(WorldPrompt))
+        {
+            FeedbackMessage = "Prompt/brief is required for Prompt mode.";
+            FeedbackClass = "alert-danger";
+            IsLoading = false;
+            return;
+        }
+
+        try
+        {
+            var modeEnum = SelectedMode switch
+            {
+                "Manual" => WorldbuildingPlugin.CreationMode.Manual,
+                "Mixed" => WorldbuildingPlugin.CreationMode.Mixed,
+                _ => WorldbuildingPlugin.CreationMode.Prompt
+            };
+
+            var id = await WorldbuildingPlugin.UpsertElementAsync(
+                modeEnum,
+                type: SelectedType,
+                name: SelectedMode == "Prompt" ? null : ElementName,
+                summary: SelectedMode == "Prompt" ? null : ElementSummary,
+                details: SelectedMode == "Prompt" ? null : ElementDetails,
+                tags: SelectedMode == "Prompt" ? null : ElementTags,
+                brief: WorldPrompt
+            );
+            GeneratedElement = await WorldbuildingPlugin.GetElementsAsync(null, null, null, null)
+                .ContinueWith(t => t.Result.FirstOrDefault(e => e.Id == id));
+            FeedbackMessage = "World element created successfully!";
+            FeedbackClass = "alert-success";
+            await LoadWorldElements();
+        }
+        catch (Exception ex)
+        {
+            FeedbackMessage = $"Error: {ex.Message}";
+            FeedbackClass = "alert-danger";
+        }
+        finally
+        {
+            IsLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task SelectElement(string id)
+    {
+        GeneratedElement = WorldElements?.FirstOrDefault(e => e.Id == id);
+        StateHasChanged();
+    }
+
+    private async Task CopyRawJson()
+    {
+        if (GeneratedElement != null)
+        {
+            var json = System.Text.Json.JsonSerializer.Serialize(GeneratedElement, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("navigator.clipboard.writeText", json);
+                FeedbackMessage = "JSON copied to clipboard!";
+                FeedbackClass = "alert-success";
+            }
+            catch (Exception ex)
+            {
+                FeedbackMessage = $"Failed to copy JSON: {ex.Message}";
+                FeedbackClass = "alert-danger";
+            }
+        }
+    }
+}

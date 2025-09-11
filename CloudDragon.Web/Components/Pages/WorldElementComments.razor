@@ -1,0 +1,43 @@
+@using CloudDragon.Application.Services
+@code {
+    [Parameter] public string ElementId { get; set; } = string.Empty;
+    [Parameter] public WorldbuildingPlugin WorldbuildingPlugin { get; set; } = default!;
+    private List<WorldbuildingPlugin.CommentDto>? Comments;
+    private string NewComment = string.Empty;
+    private string Feedback = string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!string.IsNullOrEmpty(ElementId))
+            Comments = await WorldbuildingPlugin.GetCommentsAsync(ElementId);
+    }
+
+    private async Task AddComment()
+    {
+        if (string.IsNullOrWhiteSpace(NewComment)) return;
+        await WorldbuildingPlugin.CommentOnElementAsync(ElementId, NewComment, "user@example.com");
+        NewComment = string.Empty;
+        Comments = await WorldbuildingPlugin.GetCommentsAsync(ElementId);
+        Feedback = "Comment added!";
+    }
+}
+@if (Comments != null)
+{
+    <h5>Comments</h5>
+    <ul class="list-group">
+        @foreach (var comment in Comments)
+        {
+            <li class="list-group-item">
+                <strong>@comment.AuthorUserId:</strong> @comment.Body
+            </li>
+        }
+    </ul>
+    <div class="mt-2">
+        <textarea class="form-control" @bind="NewComment" placeholder="Add a comment"></textarea>
+        <button class="btn btn-secondary mt-1" @onclick="AddComment">Add Comment</button>
+        @if (!string.IsNullOrEmpty(Feedback))
+        {
+            <div class="text-success">@Feedback</div>
+        }
+    </div>
+}

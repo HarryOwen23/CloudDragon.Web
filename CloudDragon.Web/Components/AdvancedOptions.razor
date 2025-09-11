@@ -1,0 +1,14 @@
+<fieldset class="border p-2 mb-3">
+    <!-- ...all advanced options fields, using @bind-Value for two-way binding... -->
+    <button type="button" class="btn btn-sm btn-outline-secondary mb-2" @onclick="OnReset">
+        Reset Advanced Options
+    </button>
+</fieldset>
+
+@code {
+    [Parameter] public int Count { get; set; }
+    [Parameter] public EventCallback<int> CountChanged { get; set; }
+    // Repeat for all other advanced options...
+
+    [Parameter] public EventCallback OnReset { get; set; }
+}
