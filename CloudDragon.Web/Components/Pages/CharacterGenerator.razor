@@ -176,6 +176,33 @@
             </div>
         }
 
+        <div class="mb-3">
+            <label class="form-label">Character Class</label>
+            <select class="form-select" @onchange="OnClassChanged">
+                <option value="">Choose a class...</option>
+                @foreach (var className in ClassOptions)
+                {
+                    <option value="@className">@className</option>
+                }
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Character Subclass</label>
+            <select class="form-select" @onchange="OnSubclassChanged">
+                <option value="">Choose a subclass...</option>
+                @foreach (var subclass in Subclasses ?? Enumerable.Empty<string>())
+                {
+                    <option value="@subclass">@subclass</option>
+                }
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Feature Level</label>
+            <input type="number" min="1" max="20" value="@FeatureLevel" @onchange="OnLevelChanged" class="form-control" />
+        </div>
+
         @if (GeneratedCharacters?.Any() == true)
         {
             <div class="row row-cols-1 row-cols-md-2 g-3">
@@ -497,6 +524,9 @@ else
     private string? SelectedArmor;
     private string? SelectedWeapon;
 
+    // Class options
+    private IEnumerable<string> ClassOptions => new List<string> { "Fighter", "Wizard", "Ranger", "Barbarian", "Rogue", "Cleric", "Monk", "Paladin", "Sorcerer", "Warlock", "Bard", "Druid", "Artificer"};
+
     // Called when the component is initialized
     protected override async Task OnInitializedAsync()
     {
@@ -521,5 +551,38 @@ else
         if (GeneratedCharacters is null) return;
         var json = JsonSerializer.Serialize(GeneratedCharacters, new JsonSerializerOptions { WriteIndented = true });
         // Use JS interop to trigger download, or show in a modal
+    }
+
+    private async Task OnClassChanged(ChangeEventArgs e)
+    {
+        ClassName = e.Value?.ToString() ?? string.Empty;
+        await LoadOptions();
+    }
+
+    private async Task OnSubclassChanged(ChangeEventArgs e)
+    {
+        SelectedSubclass = e.Value?.ToString() ?? string.Empty;
+        await LoadOptions();
+    }
+
+    private async Task OnLevelChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var lvl))
+            FeatureLevel = lvl;
+        await LoadOptions();
+    }
+
+    private async Task LoadOptions()
+    {
+        Features = await CharacterRepository.GetClassFeaturesAsync(ClassName, FeatureLevel);
+        Equipment = await CharacterRepository.GetEquipmentByClassAsync(ClassName);
+        Spells = await CharacterRepository.GetSpellsByClassAsync(ClassName, FeatureLevel);
+        Subclasses = await CharacterRepository.GetAllSubclassNamesAsync(ClassName);
+
+        if (!string.IsNullOrEmpty(SelectedSubclass))
+        {
+            var subclassFeatures = await CharacterRepository.GetSubclassFeaturesAsync(ClassName, SelectedSubclass, FeatureLevel);
+            // You can display or merge these with Features as needed
+        }
     }
 }

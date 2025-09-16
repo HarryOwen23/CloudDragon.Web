@@ -1,0 +1,545 @@
+﻿@page "/manual-character-creator"
+@using System.ComponentModel.DataAnnotations
+@using CloudDragon.Application.DTOs
+@using CloudDragon.Application.Services.StatGenerator
+@using CloudDragon.Application.Services
+@using CloudDragon.Application.Interfaces
+@inject ICharacterRepository CharacterRepository
+
+<h3>Manual Character Creator</h3>
+
+<EditForm Model="@character" OnValidSubmit="HandleValidSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <!-- Basic Info -->
+    <div>
+        <label for="name">Name:</label>
+        <InputText id="name" @bind-Value="character.Name" class="form-control" />
+        <ValidationMessage For="@(() => character.Name)" />
+    </div>
+    <div>
+        <label for="race">Race:</label>
+        <select id="race" class="form-select" @bind="SelectedRace" title="Choose your character's race.">
+            <option value="">Choose a race...</option>
+            @foreach (var race in RaceOptions)
+            {
+                <option value="@race">@race</option>
+            }
+        </select>
+        <button type="button" class="btn btn-info btn-sm" title="@RaceInfo">?</button>
+        <ValidationMessage For="@(() => character.Race)" />
+    </div>
+    <div>
+        <label for="class">Class:</label>
+        <select id="class" class="form-select" @onchange="OnClassChanged" title="Choose your character's class.">
+            <option value="">Choose a class...</option>
+            @foreach (var className in ClassOptions)
+            {
+                <option value="@className">@className</option>
+            }
+        </select>
+        <button type="button" class="btn btn-info btn-sm" title="@ClassInfo">?</button>
+        <ValidationMessage For="@(() => character.Class)" />
+    </div>
+    <div>
+        <label for="subclass">Subclass:</label>
+        <select id="subclass" class="form-select" @onchange="OnSubclassChanged" disabled="@(!IsClassSelected)" title="Choose your subclass.">
+            <option value="">Choose a subclass...</option>
+            @foreach (var subclass in SubclassOptions)
+            {
+                <option value="@subclass">@subclass</option>
+            }
+        </select>
+        <button type="button" class="btn btn-info btn-sm" title="@SubclassInfo">?</button>
+    </div>
+    <div>
+        <label for="background">Background:</label>
+        <select id="background" class="form-select" @bind="character.Background" title="Choose your character's background.">
+            <option value="">Choose a background...</option>
+            @foreach (var background in BackgroundOptions)
+            {
+                <option value="@background">@background</option>
+            }
+        </select>
+        <button type="button" class="btn btn-info btn-sm" title="@BackgroundInfo">?</button>
+        <ValidationMessage For="@(() => character.Background)" />
+    </div>
+    <div>
+        <label for="level">Level:</label>
+        <InputNumber id="level" @bind-Value="character.Level" class="form-control" min="1" @onchange="OnLevelChanged" />
+        <ValidationMessage For="@(() => character.Level)" />
+    </div>
+    <div>
+        <label for="age">Age:</label>
+        <InputNumber id="age" @bind-Value="character.Age" class="form-control" min="0" />
+    </div>
+    <div>
+        <label for="gender">Gender:</label>
+        <select id="gender" class="form-select" @bind="character.Gender">
+            <option value="">Choose a gender...</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+        </select>
+    </div>
+    <div>
+        <label for="alignment">Alignment:</label>
+        <select id="alignment" class="form-select" @bind="character.Alignment">
+            <option value="">Choose alignment...</option>
+            @foreach (var alignment in AlignmentOptions)
+            {
+                <option value="@alignment">@alignment</option>
+            }
+        </select>
+    </div>
+
+    <!-- Features & Spells -->
+    <div>
+        <label>Class Features:</label>
+        @if (IsLoadingFeatures)
+        {
+            <span>Loading features...</span>
+        }
+        else
+        {
+            <ul>
+                @foreach (var feature in ClassFeatures)
+                {
+                    <li>@feature</li>
+                }
+            </ul>
+        }
+    </div>
+    <div>
+        <label>Subclass Features:</label>
+        @if (IsLoadingSubclassFeatures)
+        {
+            <span>Loading subclass features...</span>
+        }
+        else
+        {
+            <ul>
+                @foreach (var feature in SubclassFeatures)
+                {
+                    <li>@feature</li>
+                }
+            </ul>
+        }
+    </div>
+    <div>
+        <label>Spells:</label>
+        @if (IsLoadingSpells)
+        {
+            <span>Loading spells...</span>
+        }
+        else
+        {
+            <ul>
+                @foreach (var spell in Spells)
+                {
+                    <li>@spell</li>
+                }
+            </ul>
+        }
+    </div>
+
+    <!-- Appearance & Personality -->
+    <div>
+        <label>Appearance:</label>
+        <InputTextArea @bind-Value="character.Appearance" class="form-control" />
+    </div>
+    <div>
+        <label>Personality:</label>
+        <InputTextArea @bind-Value="character.Personality" class="form-control" />
+    </div>
+    <div>
+        <label>Ideals:</label>
+        <InputTextArea @bind-Value="character.Ideals" class="form-control" />
+    </div>
+    <div>
+        <label>Bonds:</label>
+        <InputTextArea @bind-Value="character.Bonds" class="form-control" />
+    </div>
+    <div>
+        <label>Flaws:</label>
+        <InputTextArea @bind-Value="character.Flaws" class="form-control" />
+    </div>
+    <div>
+        <label>Backstory:</label>
+        <InputTextArea @bind-Value="character.Backstory" class="form-control" />
+    </div>
+    <div>
+        <label>Flavor Text:</label>
+        <InputTextArea @bind-Value="character.FlavorText" class="form-control" />
+    </div>
+    <div>
+        <label>Artwork URL:</label>
+        <InputText @bind-Value="character.ArtworkUrl" class="form-control" />
+    </div>
+
+    <!-- Combat Stats -->
+    <div>
+        <label>HP:</label>
+        <InputNumber @bind-Value="character.HP" class="form-control" min="0" />
+    </div>
+    <div>
+        <label>AC:</label>
+        <InputNumber @bind-Value="character.AC" class="form-control" min="0" />
+    </div>
+    <div>
+        <label>Speed:</label>
+        <InputNumber @bind-Value="character.Speed" class="form-control" min="0" />
+    </div>
+    <div>
+        <label>Initiative Bonus:</label>
+        <InputNumber @bind-Value="character.InitiativeBonus" class="form-control" />
+    </div>
+
+    <hr />
+    <h4>Stat Generation</h4>
+    <div>
+        <label>Method:</label>
+        <select @bind="selectedMethod">
+            <option value="Manual">Manual Entry</option>
+            <option value="DiceRoll">Dice Roll</option>
+            <option value="PointBuy">Point Buy</option>
+            <option value="StandardArray">Standard Array</option>
+        </select>
+        <button type="button" @onclick="GenerateStats" disabled="@IsManual">Generate Stats</button>
+    </div>
+    @foreach (var stat in statNames)
+    {
+        <div>
+            <label>@stat:</label>
+            <InputNumber @bind-Value="character.Stats[stat]" min="1" max="30" disabled="@(selectedMethod != "Manual")" />
+            @if (character.Stats[stat] >= 1 && character.Stats[stat] <= 30)
+            {
+                <span>Modifier: @AbilityScoreModifierService.GetModifierString(character.Stats[stat])</span>
+            }
+            else
+            {
+                <span class="text-danger">Invalid score</span>
+            }
+            <span title="The modifier is calculated as (Score - 10) / 2, rounded down.">?</span>
+        </div>
+    }
+
+    <!-- Ability Score Modifier Table (Reference) -->
+    <h5>Ability Score Modifiers Table</h5>
+    <table class="table table-bordered table-sm w-auto">
+        <thead>
+            <tr>
+                <th>Score</th>
+                <th>Modifier</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var kvp in AbilityScoreModifierService.GetModifierTable())
+            {
+                <tr>
+                    <td>@kvp.Key</td>
+                    <td>@AbilityScoreModifierService.GetModifierString(kvp.Key)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <!-- Weapons Selection -->
+    <div>
+        <label>Weapons:</label>
+        <select multiple class="form-select" @onchange="OnWeaponsChanged">
+            @if (weapons != null)
+            {
+                @foreach (var weapon in weapons)
+                {
+                    <option value="@weapon.Name">@weapon.Name (@weapon.Damage, @weapon.DamageType)</option>
+                }
+            }
+        </select>
+    </div>
+
+    <!-- Additional Lists -->
+    <div>
+        <label>Feats:</label>
+        <InputTextArea @bind-Value="featsInput" class="form-control" placeholder="Comma separated" />
+    </div>
+    <div>
+        <label>Languages:</label>
+        <InputTextArea @bind-Value="languagesInput" class="form-control" placeholder="Comma separated" />
+    </div>
+    <div>
+        <label>Equipment:</label>
+        <InputTextArea @bind-Value="equipmentInput" class="form-control" placeholder="Comma separated" />
+    </div>
+    <div>
+        <label>Proficiencies:</label>
+        <InputTextArea @bind-Value="proficienciesInput" class="form-control" placeholder="Comma separated" />
+    </div>
+
+    <button type="submit">Create Character</button>
+</EditForm>
+
+@code {
+    private readonly string[] statNames = ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"];
+    private CharacterDto character = new() { Level = 1 };
+
+    // Dropdown options
+    private List<string> RaceOptions = new();
+    private List<string> AlignmentOptions = new() { "Lawful Good", "Neutral Good", "Chaotic Good", "Lawful Neutral", "True Neutral", "Chaotic Neutral", "Lawful Evil", "Neutral Evil", "Chaotic Evil" };
+    private List<string> BackgroundOptions = new();
+    private List<string> ClassOptions = new();
+    private List<string> SubclassOptions = new();
+
+    // Info popups
+    private string RaceInfo = "Select a race. Races grant ability score bonuses and unique traits.";
+    private string ClassInfo = "Select a class. Classes determine your abilities and progression.";
+    private string SubclassInfo = "Select a subclass. Subclasses provide specialized features.";
+    private string BackgroundInfo = "Select a background. Backgrounds provide skills, proficiencies, and story hooks.";
+
+    // Stat generation
+    private string selectedMethod = "Manual";
+
+    // Features & Spells
+    private List<string> ClassFeatures = new();
+    private List<string> SubclassFeatures = new();
+    private List<string> Spells = new();
+    private bool IsLoadingFeatures = false;
+    private bool IsLoadingSubclassFeatures = false;
+    private bool IsLoadingSpells = false;
+
+    // Weapons
+    private List<WeaponDto> weapons = new();
+    private List<string> selectedWeapons = new();
+
+    // Inputs for additional lists
+    private string featsInput = "";
+    private string languagesInput = "";
+    private string equipmentInput = "";
+    private string proficienciesInput = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        foreach (var stat in statNames)
+        {
+            if (!character.Stats.ContainsKey(stat))
+                character.Stats[stat] = 1; // FIX: Set default to 1, not 0
+        }
+
+        RaceOptions = CloudDragon.Application.Services.RaceModifierService.GetAllRaceNames().ToList();
+        ClassOptions = CharacterRepository.GetAllClasses().ToList();
+        weapons = (await CharacterRepository.GetAllWeaponsAsync("")).ToList();
+        BackgroundOptions = (await CharacterRepository.GetAllBackgroundsAsync())
+            .Select(bg => bg.Name)
+            .ToList();
+        await LoadDynamicOptions();
+    }
+
+    private int GetStat(string stat) => character.Stats.TryGetValue(stat, out var v) ? v : 1; 
+    private void SetStat(string stat, int value) => character.Stats[stat] = value;
+
+    private void GenerateStats()
+    {
+        // Map UI stat names to abbreviations for PointBuy
+        Dictionary<string, int> statsForPointBuy = new()
+        {
+            ["STR"] = character.Stats["Strength"],
+            ["DEX"] = character.Stats["Dexterity"],
+            ["CON"] = character.Stats["Constitution"],
+            ["INT"] = character.Stats["Intelligence"],
+            ["WIS"] = character.Stats["Wisdom"],
+            ["CHA"] = character.Stats["Charisma"]
+        };
+
+        Dictionary<string, int> stats = selectedMethod switch
+        {
+            "DiceRoll" => new DiceRollStatGenerator().GenerateStats(SelectedRace),
+            "PointBuy" => new PointBuyStatGenerator().GenerateStats(statsForPointBuy, SelectedRace),
+            "StandardArray" => new StandardArrayStatGenerator().GenerateStats(SelectedRace),
+            _ => null
+        };
+
+        if (stats != null)
+        {
+            // Map generator keys to UI stat names
+            foreach (var kvp in stats)
+            {
+                string statName = kvp.Key switch
+                {
+                    "STR" => "Strength",
+                    "DEX" => "Dexterity",
+                    "CON" => "Constitution",
+                    "INT" => "Intelligence",
+                    "WIS" => "Wisdom",
+                    "CHA" => "Charisma",
+                    _ => kvp.Key
+                };
+                character.Stats[statName] = kvp.Value;
+            }
+        }
+    }
+
+    private void HandleValidSubmit()
+    {
+        // Parse additional fields
+        character.Feats = featsInput.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        character.Languages = languagesInput.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        character.Equipment = equipmentInput.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        character.Proficiencies = proficienciesInput.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        character.Weapons = weapons.Where(w => selectedWeapons.Contains(w.Name)).ToList();
+
+        // --- Apply Race Ability Score Bonuses ---
+        var race = CloudDragon.Application.Services.RaceModifierService.GetRace(character.Race);
+        foreach (var bonus in race.AbilityScoreBonuses)
+        {
+            // Map abbreviations to stat names
+            string statName = bonus.Key switch
+            {
+                "STR" => "Strength",
+                "DEX" => "Dexterity",
+                "CON" => "Constitution",
+                "INT" => "Intelligence",
+                "WIS" => "Wisdom",
+                "CHA" => "Charisma",
+                _ => null
+            };
+            if (statName != null)
+            {
+                if (!character.Stats.ContainsKey(statName))
+                    character.Stats[statName] = 0;
+                character.Stats[statName] += bonus.Value;
+            }
+        }
+
+        // ... handle other fields, save character, etc. ...
+    }
+
+    private bool IsManual => selectedMethod == "Manual";
+    private bool IsClassSelected => !string.IsNullOrEmpty(character.Class);
+
+    private async Task OnClassChanged(ChangeEventArgs e)
+    {
+        character.Class = e.Value?.ToString() ?? "";
+        SubclassOptions = (await CharacterRepository.GetAllSubclassNamesAsync(character.Class)).ToList();
+        await LoadDynamicOptions();
+    }
+
+    private async Task OnSubclassChanged(ChangeEventArgs e)
+    {
+        character.Class = character.Class ?? "";
+        character.Background = e.Value?.ToString() ?? "";
+        await LoadDynamicOptions();
+    }
+
+    private async Task OnLevelChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var lvl))
+            character.Level = lvl;
+        await LoadDynamicOptions();
+    }
+
+    private async Task LoadDynamicOptions()
+    {
+        IsLoadingFeatures = true;
+        IsLoadingSubclassFeatures = true;
+        IsLoadingSpells = true;
+
+        ClassFeatures = (await CharacterRepository.GetClassFeaturesAsync(character.Class, character.Level)).ToList();
+        IsLoadingFeatures = false;
+
+        SubclassFeatures = !string.IsNullOrEmpty(character.Background)
+            ? (await CharacterRepository.GetSubclassFeaturesAsync(character.Class, character.Background, character.Level)).ToList()
+            : new List<string>();
+        IsLoadingSubclassFeatures = false;
+
+        Spells = (await CharacterRepository.GetSpellsByClassAsync(character.Class, character.Level)).ToList();
+        IsLoadingSpells = false;
+    }
+
+    private void OnWeaponsChanged(ChangeEventArgs e)
+    {
+        var selected = e.Value as IEnumerable<string>;
+        if (selected != null)
+            selectedWeapons = selected.ToList();
+    }
+
+    private async Task OnRaceChanged(ChangeEventArgs e)
+    {
+        character.Race = e.Value?.ToString() ?? "";
+
+        // Reset stats to base values (if needed)
+        foreach (var stat in statNames)
+        {
+            if (!character.Stats.ContainsKey(stat))
+                character.Stats[stat] = 0;
+        }
+
+        // Apply race bonuses
+        var race = CloudDragon.Application.Services.RaceModifierService.GetRace(character.Race);
+        foreach (var bonus in race.AbilityScoreBonuses)
+        {
+            string statName = bonus.Key switch
+            {
+                "STR" => "Strength",
+                "DEX" => "Dexterity",
+                "CON" => "Constitution",
+                "INT" => "Intelligence",
+                "WIS" => "Wisdom",
+                "CHA" => "Charisma",
+                _ => null
+            };
+            if (statName != null)
+            {
+                if (!character.Stats.ContainsKey(statName))
+                    character.Stats[statName] = 0;
+                character.Stats[statName] += bonus.Value;
+            }
+        }
+
+        await LoadDynamicOptions();
+        StateHasChanged(); // Ensure UI updates
+    }
+
+    private string _selectedRace;
+    public string SelectedRace
+    {
+        get => _selectedRace;
+        set
+        {
+            _selectedRace = value;
+            ApplyRaceBonuses();
+        }
+    }
+
+    private void ApplyRaceBonuses()
+    {
+        // Optionally reset previous bonuses if needed
+        foreach (var stat in statNames)
+        {
+            if (!character.Stats.ContainsKey(stat))
+                character.Stats[stat] = 0;
+        }
+
+        // Apply new race bonuses
+        var race = CloudDragon.Application.Services.RaceModifierService.GetRace(SelectedRace);
+        foreach (var bonus in race.AbilityScoreBonuses)
+        {
+            string statName = bonus.Key switch
+            {
+                "STR" => "Strength",
+                "DEX" => "Dexterity",
+                "CON" => "Constitution",
+                "INT" => "Intelligence",
+                "WIS" => "Wisdom",
+                "CHA" => "Charisma",
+                _ => null
+            };
+            if (statName != null)
+            {
+                if (!character.Stats.ContainsKey(statName))
+                    character.Stats[statName] = 0;
+                character.Stats[statName] += bonus.Value;
+            }
+        }
+    }
+}

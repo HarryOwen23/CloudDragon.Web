@@ -30,10 +30,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<None Include="Components\CharacterCard.razor" />
-	</ItemGroup>
-
-	<ItemGroup>
 	  <Folder Include="Components\Characters\" />
 	</ItemGroup>
 

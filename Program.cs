@@ -15,10 +15,20 @@ namespace CloudDragon.Web
 
             // Register EnemyGenerationPlugin if needed
             builder.Services.AddScoped<EnemyGenerationPlugin>();
-            builder.Services.AddScoped<NPCGeneratorPlugin>();
+            builder.Services.AddScoped  <NPCGeneratorPlugin>();
 
             // Register the correct EnemyGenerationService
             builder.Services.AddScoped<IEnemyGenerationService, EnemyGenerationService>();
+
+            if (CosmosDbIsAvailable())
+            {
+                builder.Services.AddScoped<ICharacterRepository, CosmosCharacterRepository>();
+            }
+            else
+            {
+                builder.Services.AddScoped<ICharacterRepository>(sp =>
+                    new BackupCharacterRepository(".//CloudDragon.Infrastructure//Persistence//Backups//"));
+            }
 
             var app = builder.Build();
 

@@ -15,6 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.SemanticKernel;
+using CloudDragon.Application.Repositories;
 
 namespace CloudDragon.Web
 {
@@ -36,6 +37,9 @@ namespace CloudDragon.Web
 
             // Create the web application builder (for config + services)
             var builder = WebApplication.CreateBuilder(args);
+
+            // Register EnemyGenerationService for dependency injection
+            builder.Services.AddScoped<IEnemyGenerationService, EnemyGenerationService>();
 
             // Create default configuration (appsettings.json + env vars)
             builder.Services.AddRazorPages();
@@ -69,6 +73,23 @@ namespace CloudDragon.Web
                 var charRepository = new CosmosCharacterRepository(queryTranslator, loader, options);
                 return (ICharacterRepository) charRepository;
             });
+            builder.Services.AddSingleton<CosmosCharacterRepository>();
+            builder.Services.AddSingleton<BackupCharacterRepository>(sp =>
+            {
+                var backupFolder = Path.Combine(AppContext.BaseDirectory, "Backups");
+                return new BackupCharacterRepository(backupFolder);
+            });
+
+
+            // Register Fallback repository as the default ICharacterRepository
+            builder.Services.AddScoped<ICharacterRepository>(sp =>
+            {
+                var cosmosRepo = sp.GetRequiredService<CosmosCharacterRepository>();
+                var backupRepo = sp.GetRequiredService<BackupCharacterRepository>();
+                return new FallbackCharacterRepository(cosmosRepo, backupRepo);
+            });
+
+            builder.Services.AddScoped<ICharacterRepository, CharacterRepository>();
 
             // --- Core AI / Semantic Kernel registrations ---
             builder.Services.AddSingleton<Kernel>(sp =>
@@ -143,6 +164,12 @@ namespace CloudDragon.Web
             Console.WriteLine($"[Startup] OpenAI Model: {configuration["OpenAI:Model"]}");
 
             app.Run();
+        }
+
+        public IEnumerable<string> GetAllClasses()
+        {
+            // Return an empty list or a default list as appropriate
+            return new List<string>();
         }
     }
 }
