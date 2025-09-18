@@ -45,3 +45,14 @@ dotnet test CloudDragonLib/CloudDragonLib.sln
 ```
 
 This command builds the solution and executes all unit tests, including those in `CloudDragon.Tests`. Continuous integration runs these tests automatically via GitHub Actions. See `.github/workflows/dotnet.yml` for details.
+
+## Environment Variables Glossary
+
+| Variable                | Description                                      | Where to get it                |
+|-------------------------|--------------------------------------------------|--------------------------------|
+| COSMOSDB_ENDPOINTURI    | Cosmos DB endpoint URI                           | Azure Portal (Cosmos DB)       |
+| COSMOSDB_PRIMARYKEY     | Cosmos DB primary key                            | Azure Portal (Cosmos DB)       |
+| COSMOSDB_DATABASEID     | Cosmos DB database name                          | Azure Portal (Cosmos DB)       |
+| OPENAI_APIKEY           | OpenAI API key                                   | OpenAI dashboard               |
+| OPENAI_MODEL            | OpenAI model name                                | OpenAI docs                    |
+| ASPNETCORE_ENVIRONMENT  | .NET environment (Development/Production)        | Local setup                    |

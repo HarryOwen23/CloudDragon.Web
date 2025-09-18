@@ -355,6 +355,19 @@
                                     </div>
                                 }
 
+                                @if (ch.Modifiers is not null && ch.Modifiers.Any())
+                                {
+                                    <div class="mb-2">
+                                        <strong>Modifiers:</strong>
+                                        <ul class="mb-2">
+                                            @foreach (var mod in ch.Modifiers)
+                                            {
+                                                <li>@mod.Key: @mod.Value</li>
+                                            }
+                                        </ul>
+                                    </div>
+                                }
+
                                 <details class="mt-2">
                                     <summary>View raw JSON</summary>
                                     <div class="mt-2">
@@ -400,6 +413,28 @@ else
         @foreach (var feature in Features)
         {
             <li class="list-group-item">@feature</li>
+        }
+    </ul>
+}
+
+@if (spells.Any())
+{
+    <h3>Spells</h3>
+    <ul>
+        @foreach (var spell in spells)
+        {
+            <li>@spell</li>
+        }
+    </ul>
+}
+
+@if (cantrips.Any())
+{
+    <h3>Cantrips</h3>
+    <ul>
+        @foreach (var cantrip in cantrips)
+        {
+            <li>@cantrip.Cantrip (@cantrip.School)</li>
         }
     </ul>
 }
@@ -584,5 +619,16 @@ else
             var subclassFeatures = await CharacterRepository.GetSubclassFeaturesAsync(ClassName, SelectedSubclass, FeatureLevel);
             // You can display or merge these with Features as needed
         }
+    }
+
+    private string selectedClass;
+    private int selectedLevel = 1;
+    private List<string> spells = new();
+    private List<CantripDto> cantrips = new();
+
+    private async Task OnClassOrLevelChanged()
+    {
+        spells = (await CharacterRepository.GetSpellsByClassAsync(selectedClass, selectedLevel)).ToList();
+        cantrips = (await CharacterRepository.GetCantripsByClassAsync(selectedClass)).ToList();
     }
 }
