@@ -39,7 +39,7 @@ namespace CloudDragon.Web
             var builder = WebApplication.CreateBuilder(args);
 
             // Register EnemyGenerationService for dependency injection
-            builder.Services.AddScoped<IEnemyGenerationService, EnemyGenerationService>();
+            // builder.Services.AddScoped<IEnemyGenerationService, EnemyGenerationService>();
 
             // Create default configuration (appsettings.json + env vars)
             builder.Services.AddRazorPages();
@@ -98,15 +98,9 @@ namespace CloudDragon.Web
             builder.Services.AddTransient<CharacterSheetBuilderPlugin>();
 
             builder.Services.AddSingleton<IKernel, KernelAdapter>();
-            builder.Services.AddScoped<CombatCardGeneratorPlugin>();
             builder.Services.AddScoped<CharacterGenerationPlugin>();
             builder.Services.AddScoped<CharacterSheetBuilderPlugin>();
-            builder.Services.AddScoped<EnemyAttackGeneratorPlugin>();
-            builder.Services.AddScoped<EnemyGenerationPlugin>();
-            builder.Services.AddScoped<PlayerAbilityGeneratorPlugin>();
             builder.Services.AddScoped<NPCGeneratorPlugin>();
-            builder.Services.AddScoped<SpellAbilityPlugin>();
-            builder.Services.AddScoped<EncounterGeneratorPlugin>();
             builder.Services.AddSingleton<IDiceRoller, DiceRoller>();
             builder.Services.AddSingleton<Random>();
 
