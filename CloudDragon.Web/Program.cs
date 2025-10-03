@@ -55,7 +55,7 @@ namespace CloudDragon.Web
             builder.Services.Configure<CosmosDbOptions>(configuration.GetSection("CosmosDb"));
 
             // --- Infrastructure registrations ---
-            builder.Services.AddSingleton<CloudDragon.Application.Interfaces.ICosmosLoader, CloudDragon.Infrastructure.Persistence.Cosmos_Loader>();
+            // builder.Services.AddSingleton<CloudDragon.Application.Interfaces.ICosmosLoader, CloudDragon.Infrastructure.Persistence.Cosmos_Loader>();
 
             builder.Services.AddSingleton<IQueryTranslator, OpenAiQueryTranslator>(sp =>
             {
@@ -66,30 +66,17 @@ namespace CloudDragon.Web
 
             // --- Repository registrations ---
             builder.Services.AddSingleton<ICharacterRepository>(sp =>
-            {
-                var queryTranslator = sp.GetRequiredService<IQueryTranslator>();
-                var loader = sp.GetRequiredService<ICosmosLoader>();
-                var options = sp.GetRequiredService<IOptions<CosmosDbOptions>>().Value;
-                var charRepository = new CosmosCharacterRepository(queryTranslator, loader, options);
-                return (ICharacterRepository) charRepository;
-            });
-            builder.Services.AddSingleton<CosmosCharacterRepository>();
-            builder.Services.AddSingleton<BackupCharacterRepository>(sp =>
-            {
-                var backupFolder = Path.Combine(AppContext.BaseDirectory, "Backups");
-                return new BackupCharacterRepository(backupFolder);
-            });
+                new FileCharacterRepository("..\\CloudDragon.Infrastructure\\Persistence\\Backups"));
 
-
-            // Register Fallback repository as the default ICharacterRepository
-            builder.Services.AddScoped<ICharacterRepository>(sp =>
-            {
-                var cosmosRepo = sp.GetRequiredService<CosmosCharacterRepository>();
-                var backupRepo = sp.GetRequiredService<BackupCharacterRepository>();
-                return new FallbackCharacterRepository(cosmosRepo, backupRepo);
-            });
-
-            builder.Services.AddScoped<ICharacterRepository, CharacterRepository>();
+            // Remove CosmosCharacterRepository, FallbackCharacterRepository, and other ICharacterRepository registrations
+            // builder.Services.AddSingleton<CloudDragon.Application.Interfaces.ICosmosLoader, CloudDragon.Infrastructure.Persistence.Cosmos_Loader>();
+            // builder.Services.AddSingleton<IQueryTranslator, OpenAiQueryTranslator>(...);
+            // builder.Services.AddSingleton<ICharacterRepository>(...);
+            // builder.Services.AddSingleton<CosmosCharacterRepository>();
+            // builder.Services.AddSingleton<BackupCharacterRepository>(...);
+            // builder.Services.AddScoped<ICharacterRepository>(...);
+            // builder.Services.AddScoped<ICharacterRepository, CharacterRepository>();
+            // builder.Services.AddScoped<ICharacterRepository, CosmosCharacterRepository>();
 
             // --- Core AI / Semantic Kernel registrations ---
             builder.Services.AddSingleton<Kernel>(sp =>
@@ -111,14 +98,12 @@ namespace CloudDragon.Web
             builder.Services.AddTransient<CharacterSheetBuilderPlugin>();
 
             builder.Services.AddSingleton<IKernel, KernelAdapter>();
-            builder.Services.AddScoped<DeckBuilderPlugin>();
             builder.Services.AddScoped<CombatCardGeneratorPlugin>();
             builder.Services.AddScoped<CharacterGenerationPlugin>();
             builder.Services.AddScoped<CharacterSheetBuilderPlugin>();
             builder.Services.AddScoped<EnemyAttackGeneratorPlugin>();
             builder.Services.AddScoped<EnemyGenerationPlugin>();
             builder.Services.AddScoped<PlayerAbilityGeneratorPlugin>();
-            builder.Services.AddScoped<WorldbuildingPlugin>();
             builder.Services.AddScoped<NPCGeneratorPlugin>();
             builder.Services.AddScoped<SpellAbilityPlugin>();
             builder.Services.AddScoped<EncounterGeneratorPlugin>();
@@ -127,7 +112,7 @@ namespace CloudDragon.Web
 
             // --- Domain/application service registrations ---
             builder.Services.AddScoped<ICharacterService, CharacterService>();
-            builder.Services.AddScoped<ICharacterRepository, CosmosCharacterRepository>();
+            // builder.Services.AddScoped<ICharacterRepository, CosmosCharacterRepository>();
             builder.Services.AddScoped<CharacterGenerationPlugin>();
             builder.Services.AddSingleton<IStatBuilder, StatBuilder>(sp =>
                 new StatBuilder(sp.GetService<IDiceRoller>()));
