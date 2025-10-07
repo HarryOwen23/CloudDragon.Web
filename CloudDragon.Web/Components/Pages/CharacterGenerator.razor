@@ -4,17 +4,91 @@
 @using CloudDragon.Application.DTOs
 @inject ICharacterService CharacterService
 @inject ICharacterRepository CharacterRepository
+@inject IJSRuntime JS
 
 <h3 class="mb-4">Character Generator</h3>
 
-<div class="card mb-4">
+<!-- 1. Live Preview Panel -->
+<div class="card mb-3">
+    <div class="card-header bg-light">
+        <strong>Live Preview</strong>
+    </div>
     <div class="card-body">
+        <div><strong>Name:</strong> @Prompt</div>
+        <div><strong>Class:</strong> @(ClassBias ?? "—")</div>
+        <div><strong>Subclass:</strong> @(SelectedSubclass ?? "—")</div>
+        <div><strong>Race:</strong> @(Race ?? "—")</div>
+        <div><strong>Level:</strong> @(Level ?? 1)</div>
+        @if (GeneratedCharacters?.FirstOrDefault() is CharacterDto previewChar)
+        {
+            <div>
+                <strong>Stats:</strong>
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach (var stat in previewChar.Stats ?? new Dictionary<string, int>())
+                    {
+                        <span class="badge bg-secondary">@stat.Key: @stat.Value</span>
+                    }
+                </div>
+            </div>
+            @if (previewChar.Features?.Any() == true)
+            {
+                <div>
+                    <strong>Features:</strong>
+                    <ul>
+                        @foreach (var feature in previewChar.Features)
+                        {
+                            <li>@feature</li>
+                        }
+                    </ul>
+                </div>
+            }
+            @if (IsSpellcastingClassOrSubclass(ClassBias, SelectedSubclass) && previewChar.Spells?.Any() == true)
+            {
+                <div>
+                    <strong>Spells:</strong>
+                    <ul>
+                        @foreach (var spell in previewChar.Spells)
+                        {
+                            <li>@spell</li>
+                        }
+                    </ul>
+                </div>
+            }
+            @if (IsSpellcastingClassOrSubclass(ClassBias, SelectedSubclass) && cantrips.Any())
+            {
+                <div>
+                    <strong>Cantrips:</strong>
+                    <ul>
+                        @foreach (var cantrip in cantrips)
+                        {
+                            <li>@cantrip.Cantrip (@cantrip.School)</li>
+                        }
+                    </ul>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-muted">No character generated yet.</div>
+        }
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <!-- Prompt Section with Validation and Tooltip -->
         <div class="mb-3">
-            <label class="form-label">Character Prompt</label>
+            <label class="form-label">
+                Character Prompt
+                <span class="ms-1" title="Describe your character's concept.">
+                    <i class="bi bi-info-circle"></i>
+                </span>
+            </label>
             <input id="prompt"
                    class="form-control @(string.IsNullOrWhiteSpace(Prompt) ? "is-invalid" : "")"
                    @bind="Prompt"
                    @bind:event="oninput"
+                   required
                    placeholder="Describe your character..." />
             @if (string.IsNullOrWhiteSpace(Prompt))
             {
@@ -22,16 +96,25 @@
             }
         </div>
 
+        <!-- 4. Preset Templates -->
         <div class="mb-3">
-            <label class="form-label"><h5>Presets</h5></label>
+            <label class="form-label">Presets</label>
+            <h5>Presets</h5>
             <select class="form-select" @onchange="OnPresetSelected">
                 <option value="">Choose a preset...</option>
                 <option value="level 3 human wizard">Classic Wizard</option>
                 <option value="level 2 halfling rogue">Stealth Rogue</option>
                 <option value="level 5 dwarf fighter">Dwarven Fighter</option>
             </select>
+            <button class="btn btn-sm btn-outline-secondary ms-2" @onclick="SaveTemplate" title="Save current as template">
+                <i class="bi bi-save"></i> Save Template
+            </button>
+            <button class="btn btn-sm btn-outline-secondary ms-2" @onclick="LoadTemplate" title="Load template">
+                <i class="bi bi-upload"></i> Load Template
+            </button>
         </div>
 
+        <!-- Advanced Options Toggle -->
         <button class="btn btn-link p-0 mb-3" type="button"
                 @onclick="() => AdvancedOptionsOpen = !AdvancedOptionsOpen"
                 aria-expanded="@AdvancedOptionsOpen"
@@ -44,13 +127,15 @@
             }
         </button>
 
+        <!-- Advanced Options Section -->
         @if (AdvancedOptionsOpen)
         {
             <div id="advancedOptions" class="mb-3" aria-live="polite">
                 <div class="card mb-3">
                     <div class="card-body">
                         <fieldset class="border p-3 mb-3">
-                            <legend class="float-none w-auto px-2"><h5>Character Details</h5></legend>
+                            <legend class="float-none w-auto px-2">Character Details</legend>
+                            <h5>Character Details</h5>
                             <div class="row g-3">
                                 <div class="col-md-3 mb-3">
                                     <label for="count" class="form-label">Count</label>
@@ -63,14 +148,26 @@
                                 <div class="col-md-3 mb-3">
                                     <label class="form-label">Level</label>
                                     <input type="number" class="form-control" min="1" max="20" @bind="Level" />
+                                    @if (Level < 1 || Level > 20)
+                                    {
+                                        <div class="text-danger">Level must be between 1 and 20.</div>
+                                    }
                                 </div>
                                 <div class="col-md-3 mb-3">
                                     <label class="form-label">Race (bias)</label>
                                     <input class="form-control" @bind="Race" />
                                 </div>
                                 <div class="col-md-3 mb-3">
-                                    <label class="form-label">Class (bias)</label>
-                                    <input class="form-control" @bind="ClassBias" title="Bias the generator toward a specific class (e.g., Wizard)" />
+                                    <label class="form-label">Class</label>
+                                    <select class="form-select"
+                                            @bind="ClassBias"
+                                            @bind:event="onchange">
+                                        <option value="">Choose a class...</option>
+                                        @foreach (var c in AllClasses)
+                                        {
+                                            <option value="@c">@c</option>
+                                        }
+                                    </select>
                                 </div>
                                 <div class="col-md-3 mb-3">
                                     <label class="form-label">Alignment (bias)</label>
@@ -87,8 +184,19 @@
                                     </select>
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label">Subclass</label>
-                                    <select class="form-select" @bind="SelectedSubclass">
+                                    <label class="form-label">
+                                        Subclass
+                                        @if (string.IsNullOrWhiteSpace(ClassBias))
+                                        {
+                                            <span class="ms-1" title="Select a class to enable subclass selection.">
+                                                <i class="bi bi-info-circle"></i>
+                                            </span>
+                                        }
+                                    </label>
+                                    <select class="form-select"
+                                            @bind="SelectedSubclass"
+                                            @bind:event="onchange"
+                                            disabled="@string.IsNullOrWhiteSpace(ClassBias)">
                                         <option value="">Choose a subclass...</option>
                                         @foreach (var sc in Subclasses ?? Enumerable.Empty<string>())
                                         {
@@ -119,7 +227,8 @@
                             </div>
                         </fieldset>
                         <fieldset class="border p-3 mb-3">
-                            <legend class="float-none w-auto px-2"><h5>Flavor & Genre</h5></legend>
+                            <legend class="float-none w-auto px-2">Flavor & Genre</legend>
+                            <h5>Flavor & Genre</h5>
                             <div class="row g-3">
                                 <div class="col-md-3 mb-3">
                                     <label class="form-label">Tone</label>
@@ -136,7 +245,8 @@
                             </div>
                         </fieldset>
                         <fieldset class="border p-3 mb-3">
-                            <legend class="float-none w-auto px-2"><h5>Content Guidance</h5></legend>
+                            <legend class="float-none w-auto px-2">Content Guidance</legend>
+                            <h5>Content Guidance</h5>
                             <div class="row g-3">
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Must include</label>
@@ -156,225 +266,187 @@
                                 </div>
                             </div>
                         </fieldset>
-                        <div class="d-flex justify-content-end gap-2 mt-4">
-                            <button type="button" class="btn btn-primary" @onclick="GenerateCharacters" disabled="@IsLoading">
-                                @(IsLoading ? "Generating..." : "Generate")
-                            </button>
-                            <button type="button" class="btn btn-outline-secondary" @onclick="ClearAll" disabled="@IsLoading">
-                                <i class="bi bi-x-circle"></i> Clear
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="ResetAdvancedOptions" title="Reset all advanced options">
-                                <i class="bi bi-arrow-repeat"></i> Reset Advanced Options
-                            </button>
-                        </div>
-                        @if (!string.IsNullOrWhiteSpace(ErrorMessage))
-                        {
-                            <div class="alert alert-danger mt-3">@ErrorMessage</div>
-                        }
                     </div>
                 </div>
             </div>
         }
+    </div>
+</div>
 
-        <div class="mb-3">
-            <label class="form-label">Character Class</label>
-            <select class="form-select" @onchange="OnClassChanged">
-                <option value="">Choose a class...</option>
-                @foreach (var className in ClassOptions)
-                {
-                    <option value="@className">@className</option>
-                }
-            </select>
-        </div>
+<!-- Generate Button (always visible) -->
+<div class="d-flex gap-2 mb-4">
+    <button type="button" class="btn btn-primary" @onclick="GenerateCharacters" disabled="@IsLoading">
+        @(IsLoading ? "Generating..." : "Generate")
+    </button>
+    <button type="button" class="btn btn-outline-secondary" @onclick="ClearAll" disabled="@IsLoading">
+        <i class="bi bi-x-circle"></i> Clear
+    </button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="ResetAdvancedOptions" title="Reset all advanced options">
+        <i class="bi bi-arrow-repeat"></i> Reset Advanced Options
+    </button>
+</div>
 
-        <div class="mb-3">
-            <label class="form-label">Character Subclass</label>
-            <select class="form-select" @onchange="OnSubclassChanged">
-                <option value="">Choose a subclass...</option>
-                @foreach (var subclass in Subclasses ?? Enumerable.Empty<string>())
-                {
-                    <option value="@subclass">@subclass</option>
-                }
-            </select>
-        </div>
+@if (!string.IsNullOrWhiteSpace(ErrorMessage))
+{
+    <div class="alert alert-danger mt-3">@ErrorMessage</div>
+}
 
-        <div class="mb-3">
-            <label class="form-label">Feature Level</label>
-            <input type="number" min="1" max="20" value="@FeatureLevel" @onchange="OnLevelChanged" class="form-control" />
-        </div>
-
-        @if (GeneratedCharacters?.Any() == true)
-        {
+<!-- Results Section -->
+@if (GeneratedCharacters?.Any() == true)
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <h4>Generated Characters</h4>
             <div class="row row-cols-1 row-cols-md-2 g-3">
-                @foreach (var ch in GeneratedCharacters)
+                @foreach (var character in GeneratedCharacters)
                 {
                     <div class="col">
                         <div class="card h-100">
-                            @if (!string.IsNullOrWhiteSpace(ch.ArtworkUrl))
-                            {
-                                <img src="@ch.ArtworkUrl" class="card-img-top" alt="Artwork of @ch.Name" />
-                            }
                             <div class="card-body">
-                                <h4 class="card-title mb-1">@ch.Name</h4>
+                                <h4 class="card-title mb-1">@character.Name</h4>
                                 <div class="text-muted mb-2">
-                                    <span class="me-2"><strong>Class:</strong> @ch.Class</span>
-                                    <span class="me-2"><strong>Race:</strong> @ch.Race</span>
-                                    <span class="me-2"><strong>Level:</strong> @ch.Level</span>
-                                    <span class="me-2"><strong>Alignment:</strong> @ch.Alignment</span>
+                                    <span class="me-2"><strong>Class:</strong> @character.Class</span>
+                                    <span class="me-2"><strong>Race:</strong> @character.Race</span>
+                                    <span class="me-2"><strong>Level:</strong> @character.Level</span>
+                                    <span class="me-2"><strong>Alignment:</strong> @character.Alignment</span>
                                 </div>
-
                                 <div class="mb-2">
-                                    <span class="me-3"><strong>HP:</strong> @ch.HP</span>
-                                    <span class="me-3"><strong>AC:</strong> @ch.AC</span>
-                                    <span class="me-3"><strong>Speed:</strong> @ch.Speed</span>
-                                    <span class="me-3"><strong>Init:</strong> @ch.InitiativeBonus</span>
+                                    <span class="me-3"><strong>HP:</strong> @character.HP</span>
+                                    <span class="me-3"><strong>AC:</strong> @character.AC</span>
+                                    <span class="me-3"><strong>Speed:</strong> @character.Speed</span>
+                                    <span class="me-3"><strong>Init:</strong> @character.InitiativeBonus</span>
                                 </div>
-
                                 <div class="mb-2">
-                                    <strong>Background:</strong> @ch.Background
-                                    @if (ch.Age.HasValue)
+                                    <strong>Background:</strong> @character.Background
+                                    @if (character.Age.HasValue)
                                     {
-                                        <span class="ms-3"><strong>Age:</strong> @ch.Age</span>
+                                        <span class="ms-3"><strong>Age:</strong> @character.Age</span>
                                     }
                                 </div>
-
-                                @if (!string.IsNullOrWhiteSpace(ch.Mood))
+                                @if (!string.IsNullOrWhiteSpace(character.Mood))
                                 {
-                                    <p class="mb-2"><strong>Mood:</strong> @ch.Mood</p>
+                                    <p class="mb-2"><strong>Mood:</strong> @character.Mood</p>
                                 }
-
-                                <p class="mb-2"><strong>Appearance:</strong> @ch.Appearance</p>
-                                <p class="mb-2"><strong>Personality:</strong> @ch.Personality</p>
-
-                                @if (!string.IsNullOrWhiteSpace(ch.Ideals) || !string.IsNullOrWhiteSpace(ch.Bonds) || !string.IsNullOrWhiteSpace(ch.Flaws))
+                                <p class="mb-2"><strong>Appearance:</strong> @character.Appearance</p>
+                                <p class="mb-2"><strong>Personality:</strong> @character.Personality</p>
+                                @if (!string.IsNullOrWhiteSpace(character.Ideals) || !string.IsNullOrWhiteSpace(character.Bonds) || !string.IsNullOrWhiteSpace(character.Flaws))
                                 {
                                     <div class="mb-2">
-                                        @if (!string.IsNullOrWhiteSpace(ch.Ideals))
+                                        @if (!string.IsNullOrWhiteSpace(character.Ideals))
                                         {
-                                            <div><strong>Ideals:</strong> @ch.Ideals</div>
+                                            <div><strong>Ideals:</strong> @character.Ideals</div>
                                         }
-                                        @if (!string.IsNullOrWhiteSpace(ch.Bonds))
+                                        @if (!string.IsNullOrWhiteSpace(character.Bonds))
                                         {
-                                            <div><strong>Bonds:</strong> @ch.Bonds</div>
+                                            <div><strong>Bonds:</strong> @character.Bonds</div>
                                         }
-                                        @if (!string.IsNullOrWhiteSpace(ch.Flaws))
+                                        @if (!string.IsNullOrWhiteSpace(character.Flaws))
                                         {
-                                            <div><strong>Flaws:</strong> @ch.Flaws</div>
+                                            <div><strong>Flaws:</strong> @character.Flaws</div>
                                         }
                                     </div>
                                 }
-
-                                @if (!string.IsNullOrWhiteSpace(ch.Backstory))
+                                @if (!string.IsNullOrWhiteSpace(character.Backstory))
                                 {
-                                    <p class="mb-2"><strong>Backstory:</strong><br />@ch.Backstory</p>
+                                    <p class="mb-2"><strong>Backstory:</strong><br />@character.Backstory</p>
                                 }
-
-                                @if (ch.Stats is not null && ch.Stats.Any())
+                                @if (character.Stats is not null && character.Stats.Any())
                                 {
                                     <div class="mb-2">
                                         <strong>Stats:</strong>
                                         <ul class="mb-2">
-                                            @foreach (var kv in ch.Stats)
+                                            @foreach (var kv in character.Stats)
                                             {
                                                 <li>@kv.Key: @kv.Value</li>
                                             }
                                         </ul>
                                     </div>
                                 }
-
-                                @if (ch.SavingThrows is not null && ch.SavingThrows.Any())
+                                @if (character.SavingThrows is not null && character.SavingThrows.Any())
                                 {
-                                    <div class="mb-2"><strong>Saving Throws:</strong> @string.Join(", ", ch.SavingThrows)</div>
+                                    <div class="mb-2"><strong>Saving Throws:</strong> @string.Join(", ", character.SavingThrows)</div>
                                 }
-
-                                @if (ch.Proficiencies is not null && ch.Proficiencies.Any())
+                                @if (character.Proficiencies is not null && character.Proficiencies.Any())
                                 {
-                                    <div class="mb-2"><strong>Proficiencies:</strong> @string.Join(", ", ch.Proficiencies)</div>
+                                    <div class="mb-2"><strong>Proficiencies:</strong> @string.Join(", ", character.Proficiencies)</div>
                                 }
-
-                                @if (ch.Languages is not null && ch.Languages.Any())
+                                @if (character.Languages is not null && character.Languages.Any())
                                 {
-                                    <div class="mb-2"><strong>Languages:</strong> @string.Join(", ", ch.Languages)</div>
+                                    <div class="mb-2"><strong>Languages:</strong> @string.Join(", ", character.Languages)</div>
                                 }
-
-                                @if (ch.Features is not null && ch.Features.Any())
+                                @if (character.Features is not null && character.Features.Any())
                                 {
                                     <div class="mb-2">
                                         <strong>Features:</strong>
                                         <ul class="mb-2">
-                                            @foreach (var f in ch.Features)
+                                            @foreach (var f in character.Features)
                                             {
                                                 <li>@f</li>
                                             }
                                         </ul>
                                     </div>
                                 }
-
-                                @if (ch.Spells is not null && ch.Spells.Any())
+                                @if (character.Spells is not null && character.Spells.Any())
                                 {
                                     <div class="mb-2">
                                         <strong>Spells:</strong>
                                         <ul class="mb-2">
-                                            @foreach (var sp in ch.Spells)
+                                            @foreach (var sp in character.Spells)
                                             {
                                                 <li>@sp</li>
                                             }
                                         </ul>
                                     </div>
                                 }
-
-                                @if (ch.Notes is not null && ch.Notes.Any())
+                                @if (character.Notes is not null && character.Notes.Any())
                                 {
                                     <div class="mb-2">
                                         <strong>Notes:</strong>
                                         <ul class="mb-2">
-                                            @foreach (var n in ch.Notes)
+                                            @foreach (var n in character.Notes)
                                             {
                                                 <li>@n</li>
                                             }
                                         </ul>
                                     </div>
                                 }
-
-                                @if (ch.Equipment is not null && ch.Equipment.Any())
+                                @if (character.Equipment is not null && character.Equipment.Any())
                                 {
                                     <div class="mb-2">
-                                        <strong>Equipment:</strong> @string.Join(", ", ch.Equipment)
+                                        <strong>Equipment:</strong> @string.Join(", ", character.Equipment)
                                     </div>
                                 }
-                                @if (ch.Weapons is not null && ch.Weapons.Any())
+                                @if (character.Weapons is not null && character.Weapons.Any())
                                 {
                                     <div class="mb-2">
                                         <strong>Weapons:</strong>
                                         <ul>
-                                            @foreach (var w in ch.Weapons)
+                                            @foreach (var w in character.Weapons)
                                             {
                                                 <li>@w.Name (@w.Damage @w.DamageType) [@w.Properties]</li>
                                             }
                                         </ul>
                                     </div>
                                 }
-
-                                @if (ch.Modifiers is not null && ch.Modifiers.Any())
+                                @if (character.Modifiers is not null && character.Modifiers.Any())
                                 {
                                     <div class="mb-2">
                                         <strong>Modifiers:</strong>
                                         <ul class="mb-2">
-                                            @foreach (var mod in ch.Modifiers)
+                                            @foreach (var mod in character.Modifiers)
                                             {
                                                 <li>@mod.Key: @mod.Value</li>
                                             }
                                         </ul>
                                     </div>
                                 }
-
                                 <details class="mt-2">
                                     <summary>View raw JSON</summary>
                                     <div class="mt-2">
-                                        <textarea class="form-control" rows="10" readonly id="json-@ch.Id">@ToJsonPretty(ch)</textarea>
+                                        <textarea class="form-control" rows="10" readonly id="json-@character.Id">@ToJsonPretty(character)</textarea>
                                         <div class="mt-2">
                                             <button type="button" class="btn btn-sm btn-outline-secondary"
-                                                    onclick="navigator.clipboard.writeText(document.getElementById('json-@ch.Id').value)">
+                                                    onclick="navigator.clipboard.writeText(document.getElementById('json-@character.Id').value)">
                                                 Copy JSON
                                             </button>
                                         </div>
@@ -386,8 +458,8 @@
                 }
             </div>
         }
-    </div> 
-</div> 
+    </div>
+</div>
 
 @if (GeneratedCharacters?.Any() == true)
 {
@@ -396,6 +468,7 @@
     </button>
 }
 
+<!-- Features, Spells, Cantrips Section -->
 @if (Features == null)
 {
     <div class="text-center my-3">
@@ -417,7 +490,7 @@ else
     </ul>
 }
 
-@if (spells.Any())
+@if (IsSpellcastingClassOrSubclass(ClassBias, SelectedSubclass) && spells.Any())
 {
     <h3>Spells</h3>
     <ul>
@@ -428,7 +501,7 @@ else
     </ul>
 }
 
-@if (cantrips.Any())
+@if (IsSpellcastingClassOrSubclass(ClassBias, SelectedSubclass) && cantrips.Any())
 {
     <h3>Cantrips</h3>
     <ul>
@@ -444,7 +517,7 @@ else
 
     // Advanced options
     private int Count { get; set; } = 1;
-    private int? Level { get; set; } = null; // Used for character generation
+    private int? Level { get; set; } = null;
     private string? Race { get; set; }
     private string? ClassBias { get; set; }
     private string? Alignment { get; set; }
@@ -491,12 +564,6 @@ else
                 return;
             }
 
-            // SERVICE CALL:
-            // Assumes your ICharacterService exposes the same signature as the plugin and returns a List<CharacterDto>.
-            // If your service currently returns a single CharacterDto, replace the call with:
-            //   var single = await CharacterService.GenerateCharacterAsync(trimmed);
-            //   GeneratedCharacters = single is null ? new List<CharacterDto>() : new List<CharacterDto> { single };
-
             GeneratedCharacters = await CharacterService.GenerateCharacterAsync(
                 prompt: trimmed,
                 count: Count,
@@ -542,9 +609,8 @@ else
     }
 
     [Parameter] public string ClassName { get; set; } = string.Empty;
-    [Parameter] public int FeatureLevel { get; set; } // Used for feature lookup
+    [Parameter] public int FeatureLevel { get; set; }
 
-    // Properties for your data
     private IEnumerable<string>? Features;
     private IEnumerable<string>? Equipment;
     private IEnumerable<string>? Spells;
@@ -553,32 +619,82 @@ else
     private List<(string Id, string Name)> Backgrounds = new();
     private IEnumerable<string>? Subclasses;
 
-    // Selected options
     private string? SelectedBackgroundId;
     private string? SelectedSubclass;
     private string? SelectedArmor;
     private string? SelectedWeapon;
 
-    // Class options
     private IEnumerable<string> ClassOptions => new List<string> { "Fighter", "Wizard", "Ranger", "Barbarian", "Rogue", "Cleric", "Monk", "Paladin", "Sorcerer", "Warlock", "Bard", "Druid", "Artificer"};
 
-    // Called when the component is initialized
+    private List<string> AllClasses = new();
+
     protected override async Task OnInitializedAsync()
     {
-        Features = await CharacterRepository.GetClassFeaturesAsync(ClassName, FeatureLevel);
-        Equipment = await CharacterRepository.GetEquipmentByClassAsync(ClassName);
-        Spells = await CharacterRepository.GetSpellsByClassAsync(ClassName, FeatureLevel);
-
+        // Use the correct synchronous method for classes
+        AllClasses = CharacterRepository.GetAllClasses().ToList();
         Backgrounds = (await CharacterRepository.GetAllBackgroundsAsync()).ToList();
-        Subclasses = await CharacterRepository.GetAllSubclassNamesAsync(ClassName);
-
-        Armor = await CharacterRepository.GetAllArmorAsync(""); // Pass empty string for all
-        Weapons = await CharacterRepository.GetAllWeaponsAsync(""); // Pass empty string for all
+        Armor = (await CharacterRepository.GetAllArmorAsync("")).ToList();
+        Weapons = (await CharacterRepository.GetAllWeaponsAsync("")).ToList();
+        Subclasses = !string.IsNullOrWhiteSpace(ClassBias)
+            ? (await CharacterRepository.GetAllSubclassNamesAsync(ClassBias)).ToList()
+            : new List<string>();
+        StateHasChanged();
     }
 
     private void OnPresetSelected(ChangeEventArgs e)
     {
         Prompt = e.Value?.ToString() ?? "";
+    }
+
+    private async Task SaveTemplate()
+    {
+        var template = new TemplateDto
+        {
+            Prompt = Prompt,
+            Count = Count,
+            Level = Level,
+            Race = Race,
+            ClassBias = ClassBias,
+            Alignment = Alignment,
+            Tone = Tone,
+            Genre = Genre,
+            MustInclude = MustInclude,
+            Avoid = Avoid,
+            Setting = Setting,
+            SelectedBackgroundId = SelectedBackgroundId,
+            SelectedSubclass = SelectedSubclass,
+            SelectedArmor = SelectedArmor,
+            SelectedWeapon = SelectedWeapon
+        };
+        var json = JsonSerializer.Serialize(template);
+        await JS.InvokeVoidAsync("localStorage.setItem", "characterTemplate", json);
+    }
+
+    private async Task LoadTemplate()
+    {
+        var json = await JS.InvokeAsync<string>("localStorage.getItem", "characterTemplate");
+        if (!string.IsNullOrWhiteSpace(json))
+        {
+            var template = JsonSerializer.Deserialize<TemplateDto>(json);
+            if (template != null)
+            {
+                Prompt = template.Prompt;
+                Count = template.Count;
+                Level = template.Level;
+                Race = template.Race;
+                ClassBias = template.ClassBias;
+                Alignment = template.Alignment;
+                Tone = template.Tone;
+                Genre = template.Genre;
+                MustInclude = template.MustInclude;
+                Avoid = template.Avoid;
+                Setting = template.Setting;
+                SelectedBackgroundId = template.SelectedBackgroundId;
+                SelectedSubclass = template.SelectedSubclass;
+                SelectedArmor = template.SelectedArmor;
+                SelectedWeapon = template.SelectedWeapon;
+            }
+        }
     }
 
     private void ExportCharactersToJson()
@@ -590,14 +706,20 @@ else
 
     private async Task OnClassChanged(ChangeEventArgs e)
     {
-        ClassName = e.Value?.ToString() ?? string.Empty;
-        await LoadOptions();
+        ClassBias = e.Value?.ToString();
+        Subclasses = !string.IsNullOrWhiteSpace(ClassBias)
+            ? await CharacterRepository.GetAllSubclassNamesAsync(ClassBias)
+            : Enumerable.Empty<string>();
+        Armor = await CharacterRepository.GetAllArmorAsync("");
+        Weapons = await CharacterRepository.GetAllWeaponsAsync("");
+        Backgrounds = (await CharacterRepository.GetAllBackgroundsAsync()).ToList();
+        StateHasChanged();
     }
 
     private async Task OnSubclassChanged(ChangeEventArgs e)
     {
-        SelectedSubclass = e.Value?.ToString() ?? string.Empty;
-        await LoadOptions();
+        SelectedSubclass = e.Value?.ToString();
+        StateHasChanged();
     }
 
     private async Task OnLevelChanged(ChangeEventArgs e)
@@ -607,28 +729,53 @@ else
         await LoadOptions();
     }
 
+    private CancellationTokenSource? _loadOptionsCts;
+
     private async Task LoadOptions()
     {
-        Features = await CharacterRepository.GetClassFeaturesAsync(ClassName, FeatureLevel);
-        Equipment = await CharacterRepository.GetEquipmentByClassAsync(ClassName);
-        Spells = await CharacterRepository.GetSpellsByClassAsync(ClassName, FeatureLevel);
-        Subclasses = await CharacterRepository.GetAllSubclassNamesAsync(ClassName);
+        _loadOptionsCts?.Cancel();
+        _loadOptionsCts = new CancellationTokenSource();
+        var token = _loadOptionsCts.Token;
 
-        if (!string.IsNullOrEmpty(SelectedSubclass))
+        try
         {
-            var subclassFeatures = await CharacterRepository.GetSubclassFeaturesAsync(ClassName, SelectedSubclass, FeatureLevel);
-            // You can display or merge these with Features as needed
+            Features = await CharacterRepository.GetClassFeaturesAsync(ClassName, FeatureLevel);
+            Equipment = await CharacterRepository.GetEquipmentByClassAsync(ClassName);
+            Spells = await CharacterRepository.GetSpellsByClassAsync(ClassName, FeatureLevel);
+            Subclasses = await CharacterRepository.GetAllSubclassNamesAsync(ClassName);
+            Armor = await CharacterRepository.GetAllArmorAsync("");
+            Weapons = await CharacterRepository.GetAllWeaponsAsync("");
+            Backgrounds = (await CharacterRepository.GetAllBackgroundsAsync()).ToList();
+        }
+        catch (OperationCanceledException)
+        {
+            // Ignore cancellation
         }
     }
 
-    private string selectedClass;
-    private int selectedLevel = 1;
+    private static readonly HashSet<string> SpellcastingClasses = new()
+    {
+        "Bard", "Cleric", "Druid", "Sorcerer", "Warlock", "Wizard", "Artificer", "Paladin", "Ranger"
+    };
+
+    private static readonly Dictionary<string, HashSet<string>> SpellcastingSubclasses = new()
+    {
+        { "Fighter", new HashSet<string> { "EldritchKnight", "Eldritch_Knight" } },
+        { "Rogue", new HashSet<string> { "ArcaneTrickster", "Arcane_Trickster" } }
+    };
+
+    private bool IsSpellcastingClassOrSubclass(string className, string subclassName = null)
+    {
+        if (SpellcastingClasses.Contains(className))
+            return true;
+        if (!string.IsNullOrEmpty(subclassName) &&
+            SpellcastingSubclasses.TryGetValue(className, out var subclasses) &&
+            subclasses.Contains(subclassName.Replace(" ", "").Replace("-", "").Replace("_", "")))
+            return true;
+        return false;
+    }
+
     private List<string> spells = new();
     private List<CantripDto> cantrips = new();
-
-    private async Task OnClassOrLevelChanged()
-    {
-        spells = (await CharacterRepository.GetSpellsByClassAsync(selectedClass, selectedLevel)).ToList();
-        cantrips = (await CharacterRepository.GetCantripsByClassAsync(selectedClass)).ToList();
-    }
+}
 }

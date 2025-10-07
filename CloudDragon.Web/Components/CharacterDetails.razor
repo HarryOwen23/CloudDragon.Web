@@ -1,0 +1,40 @@
+﻿@using CloudDragon.Application.DTOs
+@code {
+    [Parameter] public CharacterDto Character { get; set; }
+}
+@if (Character != null)
+{
+    <div>
+        <strong>Stats:</strong>
+        <div class="d-flex flex-wrap gap-2">
+            @foreach (var stat in Character.Stats ?? new Dictionary<string, int>())
+            {
+                <span class="badge bg-secondary">@stat.Key: @stat.Value</span>
+            }
+        </div>
+        @if (Character.Features?.Any() == true)
+        {
+            <div>
+                <strong>Features:</strong>
+                <ul>
+                    @foreach (var feature in Character.Features)
+                    {
+                        <li>@feature</li>
+                    }
+                </ul>
+            </div>
+        }
+        @if (Character.Spells?.Any() == true)
+        {
+            <div>
+                <strong>Spells:</strong>
+                <ul>
+                    @foreach (var spell in Character.Spells)
+                    {
+                        <li>@spell</li>
+                    }
+                </ul>
+            </div>
+        }
+    </div>
+}

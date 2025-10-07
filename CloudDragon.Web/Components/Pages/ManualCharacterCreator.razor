@@ -44,13 +44,16 @@
     </div>
     <div>
         <label for="subclass">Subclass:</label>
-        <select id="subclass" class="form-select" @onchange="OnSubclassChanged" disabled="@(!IsClassSelected)" title="Choose your subclass.">
-            <option value="">Choose a subclass...</option>
-            @foreach (var subclass in SubclassOptions)
-            {
-                <option value="@subclass">@subclass</option>
-            }
-        </select>
+        <select id="subclass" class="form-select"
+        @bind="character.Subclass"
+        disabled="@(!IsClassSelected)"
+        title="Choose your subclass.">
+    <option value="">Choose a subclass...</option>
+    @foreach (var subclass in SubclassOptions)
+    {
+        <option value="@subclass">@subclass</option>
+    }
+</select>
         <button type="button" class="btn btn-info btn-sm" title="@SubclassInfo">?</button>
     </div>
     <div>
@@ -144,6 +147,13 @@
         }
     </div>
 
+    @if (!IsSpellcastingClassOrSubclass(character.Class, character.Subclass))
+    {
+        <div class="alert alert-info">
+            This class or subclass does not have access to spells or cantrips.
+        </div>
+    }
+
     <!-- Appearance & Personality -->
     <div>
         <label>Appearance:</label>
@@ -173,7 +183,7 @@
         <label>Flavor Text:</label>
         <InputTextArea @bind-Value="character.FlavorText" class="form-control" />
     </div>
-    <div>
+    @* <div>
         <label>Artwork URL:</label>
         <InputText @bind-Value="character.ArtworkUrl" class="form-control" />
     </div>
@@ -182,7 +192,7 @@
     <div>
         <label>HP:</label>
         <InputNumber @bind-Value="character.HP" class="form-control" min="0" />
-    </div>
+    </div> *@
     <div>
         <label>AC:</label>
         <InputNumber @bind-Value="character.AC" class="form-control" min="0" />
@@ -480,18 +490,33 @@
         IsLoadingSpells = true;
         IsLoadingCantrips = true;
 
+        // Load class features
         ClassFeatures = (await CharacterRepository.GetClassFeaturesAsync(character.Class, character.Level)).ToList();
         IsLoadingFeatures = false;
 
-        SubclassFeatures = !string.IsNullOrEmpty(character.Background)
-            ? (await CharacterRepository.GetSubclassFeaturesAsync(character.Class, character.Background, character.Level)).ToList()
-            : new List<string>();
+        // Load subclass features if a subclass is selected
+        if (!string.IsNullOrWhiteSpace(character.Subclass))
+        {
+            SubclassFeatures = (await CharacterRepository.GetSubclassFeaturesAsync(character.Class, character.Subclass, character.Level)).ToList();
+        }
+        else
+        {
+            SubclassFeatures = new List<string>();
+        }
         IsLoadingSubclassFeatures = false;
 
-        Spells = (await CharacterRepository.GetSpellsByClassAsync(character.Class, character.Level)).ToList();
+        // Only load spells and cantrips for spellcasting classes/subclasses
+        if (IsSpellcastingClassOrSubclass(character.Class, character.Subclass))
+        {
+            Spells = (await CharacterRepository.GetSpellsByClassAsync(character.Class, character.Level)).ToList();
+            Cantrips = (await CharacterRepository.GetCantripsByClassAsync(character.Class)).ToList();
+        }
+        else
+        {
+            Spells = new List<string>();
+            Cantrips = new List<CantripDto>();
+        }
         IsLoadingSpells = false;
-
-        Cantrips = (await CharacterRepository.GetCantripsByClassAsync(character.Class)).ToList();
         IsLoadingCantrips = false;
     }
 
@@ -587,5 +612,27 @@
                 character.Stats[statName] += bonus.Value;
             }
         }
+    }
+
+    private static readonly HashSet<string> SpellcastingClasses = new()
+    {
+        "Bard", "Cleric", "Druid", "Sorcerer", "Warlock", "Wizard", "Artificer", "Paladin", "Ranger"
+    };
+
+    private static readonly Dictionary<string, HashSet<string>> SpellcastingSubclasses = new()
+    {
+        { "Fighter", new HashSet<string> { "EldritchKnight", "Eldritch_Knight" } },
+        { "Rogue", new HashSet<string> { "ArcaneTrickster", "Arcane_Trickster" } }
+    };
+
+    private bool IsSpellcastingClassOrSubclass(string className, string subclassName = null)
+    {
+        if (SpellcastingClasses.Contains(className))
+            return true;
+        if (!string.IsNullOrEmpty(subclassName) &&
+            SpellcastingSubclasses.TryGetValue(className, out var subclasses) &&
+            subclasses.Contains(subclassName.Replace(" ", "").Replace("-", "").Replace("_", "")))
+            return true;
+        return false;
     }
 }
