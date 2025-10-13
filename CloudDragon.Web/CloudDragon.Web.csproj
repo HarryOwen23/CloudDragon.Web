@@ -29,8 +29,4 @@
 		<_ContentIncludedByDefault Remove="CharacterCard.razor" />
 	</ItemGroup>
 
-	<ItemGroup>
-	  <Folder Include="Components\Characters\" />
-	</ItemGroup>
-
 </Project>

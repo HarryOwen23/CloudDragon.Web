@@ -3,6 +3,8 @@ using CloudDragon.Application.Interfaces;
 using CloudDragon.Application.Services;
 using Microsoft.Azure.Cosmos;
 using Microsoft.Extensions.Configuration;
+using CloudDragon.Infrastructure.Persistence;
+using CloudDragon.Infrastructure.Config;
 
 namespace CloudDragon.Web
 {
@@ -23,13 +25,12 @@ namespace CloudDragon.Web
             // Register the correct EnemyGenerationService
             builder.Services.AddScoped<IEnemyGenerationService, EnemyGenerationService>();
 
-            // Bind CosmosDb settings
-            var cosmosDbConfig = builder.Configuration.GetSection("CosmosDb").Get<CosmosDbConfig>();
+            // Register CosmosDbOptions from configuration
+            builder.Services.Configure<CosmosDbOptions>(
+                builder.Configuration.GetSection("CosmosDb"));
 
-            // Register CosmosClient as singleton
-            builder.Services.AddSingleton(s =>
-                new CosmosClient(cosmosDbConfig.EndpointURI, cosmosDbConfig.PrimaryKey)
-            );
+            // Register ICosmosLoader as a singleton or scoped service
+            builder.Services.AddScoped<ICosmosLoader, CosmosLoader>();
 
             // Register your data service
             builder.Services.AddScoped<IYourCosmosService, YourCosmosService>();
