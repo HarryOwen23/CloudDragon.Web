@@ -65,8 +65,7 @@ namespace CloudDragon.Web
             });
 
             // --- Repository registrations ---
-            builder.Services.AddSingleton<ICharacterRepository>(sp =>
-                new FileCharacterRepository("..\\CloudDragon.Infrastructure\\Persistence\\Backups"));
+            builder.Services.AddSingleton<ICharacterRepository, CosmosCharacterRepository>();
 
             // --- Core AI / Semantic Kernel registrations ---
             builder.Services.AddSingleton<Kernel>(sp =>

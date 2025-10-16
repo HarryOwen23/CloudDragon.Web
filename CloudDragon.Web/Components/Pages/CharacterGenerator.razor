@@ -158,10 +158,15 @@
                                     <input class="form-control" @bind="Race" />
                                 </div>
                                 <div class="col-md-3 mb-3">
-                                    <label class="form-label">Class</label>
+                                    <label class="form-label">
+                                        Main Class (D&D Class)
+                                        <span class="ms-1" title="Select the main D&D class for your character.">
+                                            <i class="bi bi-info-circle"></i>
+                                        </span>
+                                    </label>
                                     <select class="form-select"
-                                            @bind="ClassBias"
-                                            @bind:event="onchange">
+                                            value="@ClassBias"
+                                            @onchange="OnClassChanged">
                                         <option value="">Choose a class...</option>
                                         @foreach (var c in AllClasses)
                                         {
