@@ -1,0 +1,28 @@
+﻿@* WeaponDisplay.razor *@
+@using CloudDragon.Application.DTOs
+
+@if (Weapon != null)
+{
+    <div class="weapon-item">
+        <strong>@CleanDisplayName(Weapon.Name)</strong>
+        <span>(@Weapon.Damage, @Weapon.DamageType)</span>
+        @* Remove or comment out the following block since Description does not exist *@
+        @* @if (!string.IsNullOrWhiteSpace(Weapon.Description))
+        {
+            <div class="text-muted">@Weapon.Description</div>
+        } *@
+    </div>
+}
+
+@code {
+    [Parameter] public WeaponDto Weapon { get; set; }
+
+    private static string CleanDisplayName(string input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return input;
+        return string.Join(" ",
+            input.Replace("_", " ").Replace("(", "").Replace(")", "")
+                 .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                 .Select(word => char.ToUpper(word[0]) + word.Substring(1).ToLower()));
+    }
+}
