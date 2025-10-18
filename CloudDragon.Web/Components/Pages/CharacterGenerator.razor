@@ -2,21 +2,18 @@
 @using System.Text.Json
 @using CloudDragon.Application.Interfaces
 @using CloudDragon.Application.DTOs
-@inject ICharacterService CharacterService
-@inject ICharacterRepository CharacterRepository
-@inject IJSRuntime JS
 
 <h3 class="mb-4">Character Generator</h3>
 
-<!-- 1. Live Preview Panel -->
+<!-- Live Preview Panel -->
 <div class="card mb-3">
     <div class="card-header bg-light">
         <strong>Live Preview</strong>
     </div>
     <div class="card-body">
         <div><strong>Name:</strong> @Prompt</div>
-        <div><strong>Class:</strong> @(ClassBias ?? "—")</div>
-        <div><strong>Subclass:</strong> @(SelectedSubclass ?? "—")</div>
+        <div><strong>Class:</strong> @(CleanedClassBias ?? "—")</div>
+        <div><strong>Subclass:</strong> @(CleanedSelectedSubclass ?? "—")</div>
         <div><strong>Race:</strong> @(Race ?? "—")</div>
         <div><strong>Level:</strong> @(Level ?? 1)</div>
         @if (GeneratedCharacters?.FirstOrDefault() is CharacterDto previewChar)
@@ -37,7 +34,7 @@
                     <ul>
                         @foreach (var feature in previewChar.Features)
                         {
-                            <li>@feature</li>
+                            <li>@CleanupCosmosItem(feature)</li>
                         }
                     </ul>
                 </div>
@@ -49,7 +46,7 @@
                     <ul>
                         @foreach (var spell in previewChar.Spells)
                         {
-                            <li>@spell</li>
+                            <li>@CleanupCosmosItem(spell)</li>
                         }
                     </ul>
                 </div>
@@ -61,7 +58,7 @@
                     <ul>
                         @foreach (var cantrip in cantrips)
                         {
-                            <li>@cantrip.Cantrip (@cantrip.School)</li>
+                            <li>@CleanupCosmosItem(cantrip.Cantrip) (@CleanupCosmosItem(cantrip.School))</li>
                         }
                     </ul>
                 </div>
@@ -76,7 +73,7 @@
 
 <div class="card mb-3">
     <div class="card-body">
-        <!-- Prompt Section with Validation and Tooltip -->
+        <!-- Prompt Section -->
         <div class="mb-3">
             <label class="form-label">
                 Character Prompt
@@ -96,7 +93,7 @@
             }
         </div>
 
-        <!-- 4. Preset Templates -->
+        <!-- Preset Templates -->
         <div class="mb-3">
             <label class="form-label">Presets</label>
             <h5>Presets</h5>
@@ -170,7 +167,7 @@
                                         <option value="">Choose a class...</option>
                                         @foreach (var c in AllClasses)
                                         {
-                                            <option value="@c">@c</option>
+                                            <option value="@c">@CleanupCosmosItem(c)</option>
                                         }
                                     </select>
                                 </div>
@@ -182,7 +179,7 @@
                                     <label for="background-select" class="form-label">Background</label>
                                     <select id="background-select" class="form-select" @bind="SelectedBackgroundId">
                                         <option value="">Choose a background...</option>
-                                        @foreach (var bg in Backgrounds)
+                                        @foreach (var bg in CleanedBackgrounds)
                                         {
                                             <option value="@bg.Id">@bg.Name (@bg.Id)</option>
                                         }
@@ -203,7 +200,7 @@
                                             @bind:event="onchange"
                                             disabled="@string.IsNullOrWhiteSpace(ClassBias)">
                                         <option value="">Choose a subclass...</option>
-                                        @foreach (var sc in Subclasses ?? Enumerable.Empty<string>())
+                                        @foreach (var sc in CleanedSubclasses)
                                         {
                                             <option value="@sc">@sc</option>
                                         }
@@ -213,7 +210,7 @@
                                     <label for="armor-select" class="form-label">Armor</label>
                                     <select id="armor-select" class="form-select" @bind="SelectedArmor">
                                         <option value="">Choose armor...</option>
-                                        @foreach (var armor in Armor ?? Enumerable.Empty<ArmorDto>())
+                                        @foreach (var armor in CleanedArmor)
                                         {
                                             <option value="@armor.Name">@armor.Name (@armor.ArmorClass)</option>
                                         }
@@ -223,7 +220,7 @@
                                     <label class="form-label">Weapon</label>
                                     <select class="form-select" @bind="SelectedWeapon">
                                         <option value="">Choose a weapon...</option>
-                                        @foreach (var weapon in Weapons ?? Enumerable.Empty<WeaponDto>())
+                                        @foreach (var weapon in CleanedWeapons)
                                         {
                                             <option value="@weapon.Name">@weapon.Name (@weapon.Damage @weapon.DamageType)</option>
                                         }
@@ -278,7 +275,7 @@
     </div>
 </div>
 
-<!-- Generate Button (always visible) -->
+<!-- Generate Button -->
 <div class="d-flex gap-2 mb-4">
     <button type="button" class="btn btn-primary" @onclick="GenerateCharacters" disabled="@IsLoading">
         @(IsLoading ? "Generating..." : "Generate")
@@ -310,10 +307,10 @@
                             <div class="card-body">
                                 <h4 class="card-title mb-1">@character.Name</h4>
                                 <div class="text-muted mb-2">
-                                    <span class="me-2"><strong>Class:</strong> @character.Class</span>
-                                    <span class="me-2"><strong>Race:</strong> @character.Race</span>
+                                    <span class="me-2"><strong>Class:</strong> @CleanupCosmosItem(character.Class)</span>
+                                    <span class="me-2"><strong>Race:</strong> @CleanupCosmosItem(character.Race)</span>
                                     <span class="me-2"><strong>Level:</strong> @character.Level</span>
-                                    <span class="me-2"><strong>Alignment:</strong> @character.Alignment</span>
+                                    <span class="me-2"><strong>Alignment:</strong> @CleanupCosmosItem(character.Alignment)</span>
                                 </div>
                                 <div class="mb-2">
                                     <span class="me-3"><strong>HP:</strong> @character.HP</span>
@@ -322,7 +319,7 @@
                                     <span class="me-3"><strong>Init:</strong> @character.InitiativeBonus</span>
                                 </div>
                                 <div class="mb-2">
-                                    <strong>Background:</strong> @character.Background
+                                    <strong>Background:</strong> @CleanupCosmosItem(character.Background)
                                     @if (character.Age.HasValue)
                                     {
                                         <span class="ms-3"><strong>Age:</strong> @character.Age</span>
@@ -330,30 +327,30 @@
                                 </div>
                                 @if (!string.IsNullOrWhiteSpace(character.Mood))
                                 {
-                                    <p class="mb-2"><strong>Mood:</strong> @character.Mood</p>
+                                    <p class="mb-2"><strong>Mood:</strong> @CleanupCosmosItem(character.Mood)</p>
                                 }
-                                <p class="mb-2"><strong>Appearance:</strong> @character.Appearance</p>
-                                <p class="mb-2"><strong>Personality:</strong> @character.Personality</p>
+                                <p class="mb-2"><strong>Appearance:</strong> @CleanupCosmosItem(character.Appearance)</p>
+                                <p class="mb-2"><strong>Personality:</strong> @CleanupCosmosItem(character.Personality)</p>
                                 @if (!string.IsNullOrWhiteSpace(character.Ideals) || !string.IsNullOrWhiteSpace(character.Bonds) || !string.IsNullOrWhiteSpace(character.Flaws))
                                 {
                                     <div class="mb-2">
                                         @if (!string.IsNullOrWhiteSpace(character.Ideals))
                                         {
-                                            <div><strong>Ideals:</strong> @character.Ideals</div>
+                                            <div><strong>Ideals:</strong> @CleanupCosmosItem(character.Ideals)</div>
                                         }
                                         @if (!string.IsNullOrWhiteSpace(character.Bonds))
                                         {
-                                            <div><strong>Bonds:</strong> @character.Bonds</div>
+                                            <div><strong>Bonds:</strong> @CleanupCosmosItem(character.Bonds)</div>
                                         }
                                         @if (!string.IsNullOrWhiteSpace(character.Flaws))
                                         {
-                                            <div><strong>Flaws:</strong> @character.Flaws</div>
+                                            <div><strong>Flaws:</strong> @CleanupCosmosItem(character.Flaws)</div>
                                         }
                                     </div>
                                 }
                                 @if (!string.IsNullOrWhiteSpace(character.Backstory))
                                 {
-                                    <p class="mb-2"><strong>Backstory:</strong><br />@character.Backstory</p>
+                                    <p class="mb-2"><strong>Backstory:</strong><br />@CleanupCosmosItem(character.Backstory)</p>
                                 }
                                 @if (character.Stats is not null && character.Stats.Any())
                                 {
@@ -362,22 +359,22 @@
                                         <ul class="mb-2">
                                             @foreach (var kv in character.Stats)
                                             {
-                                                <li>@kv.Key: @kv.Value</li>
+                                                <li>@CleanupCosmosItem(kv.Key): @kv.Value</li>
                                             }
                                         </ul>
                                     </div>
                                 }
                                 @if (character.SavingThrows is not null && character.SavingThrows.Any())
                                 {
-                                    <div class="mb-2"><strong>Saving Throws:</strong> @string.Join(", ", character.SavingThrows)</div>
+                                    <div class="mb-2"><strong>Saving Throws:</strong> @string.Join(", ", character.SavingThrows.Select(CleanupCosmosItem))</div>
                                 }
                                 @if (character.Proficiencies is not null && character.Proficiencies.Any())
                                 {
-                                    <div class="mb-2"><strong>Proficiencies:</strong> @string.Join(", ", character.Proficiencies)</div>
+                                    <div class="mb-2"><strong>Proficiencies:</strong> @string.Join(", ", character.Proficiencies.Select(CleanupCosmosItem))</div>
                                 }
                                 @if (character.Languages is not null && character.Languages.Any())
                                 {
-                                    <div class="mb-2"><strong>Languages:</strong> @string.Join(", ", character.Languages)</div>
+                                    <div class="mb-2"><strong>Languages:</strong> @string.Join(", ", character.Languages.Select(CleanupCosmosItem))</div>
                                 }
                                 @if (character.Features is not null && character.Features.Any())
                                 {
@@ -386,7 +383,7 @@
                                         <ul class="mb-2">
                                             @foreach (var f in character.Features)
                                             {
-                                                <li>@f</li>
+                                                <li>@CleanupCosmosItem(f)</li>
                                             }
                                         </ul>
                                     </div>
@@ -398,7 +395,7 @@
                                         <ul class="mb-2">
                                             @foreach (var sp in character.Spells)
                                             {
-                                                <li>@sp</li>
+                                                <li>@CleanupCosmosItem(sp)</li>
                                             }
                                         </ul>
                                     </div>
@@ -410,7 +407,7 @@
                                         <ul class="mb-2">
                                             @foreach (var n in character.Notes)
                                             {
-                                                <li>@n</li>
+                                                <li>@CleanupCosmosItem(n)</li>
                                             }
                                         </ul>
                                     </div>
@@ -418,7 +415,7 @@
                                 @if (character.Equipment is not null && character.Equipment.Any())
                                 {
                                     <div class="mb-2">
-                                        <strong>Equipment:</strong> @string.Join(", ", character.Equipment)
+                                        <strong>Equipment:</strong> @string.Join(", ", character.Equipment.Select(CleanupCosmosItem))
                                     </div>
                                 }
                                 @if (character.Weapons is not null && character.Weapons.Any())
@@ -428,7 +425,7 @@
                                         <ul>
                                             @foreach (var w in character.Weapons)
                                             {
-                                                <li>@w.Name (@w.Damage @w.DamageType) [@w.Properties]</li>
+                                                <li>@CleanupCosmosItem(w.Name) (@CleanupCosmosItem(w.Damage) @CleanupCosmosItem(w.DamageType)) [@CleanupCosmosItem(w.Properties)]</li>
                                             }
                                         </ul>
                                     </div>
@@ -440,7 +437,7 @@
                                         <ul class="mb-2">
                                             @foreach (var mod in character.Modifiers)
                                             {
-                                                <li>@mod.Key: @mod.Value</li>
+                                                <li>@CleanupCosmosItem(mod.Key): @mod.Value</li>
                                             }
                                         </ul>
                                     </div>
@@ -488,7 +485,7 @@ else if (!Features.Any())
 else
 {
     <ul class="list-group mb-3">
-        @foreach (var feature in Features)
+        @foreach (var feature in CleanedFeatures)
         {
             <li class="list-group-item">@feature</li>
         }
@@ -499,7 +496,7 @@ else
 {
     <h3>Spells</h3>
     <ul>
-        @foreach (var spell in spells)
+        @foreach (var spell in CleanedSpells)
         {
             <li>@spell</li>
         }
@@ -512,277 +509,8 @@ else
     <ul>
         @foreach (var cantrip in cantrips)
         {
-            <li>@cantrip.Cantrip (@cantrip.School)</li>
+            <li>@CleanupCosmosItem(cantrip.Cantrip) (@CleanupCosmosItem(cantrip.School))</li>
         }
     </ul>
-}
-
-@code {
-    private string Prompt { get; set; } = string.Empty;
-
-    // Advanced options
-    private int Count { get; set; } = 1;
-    private int? Level { get; set; } = null;
-    private string? Race { get; set; }
-    private string? ClassBias { get; set; }
-    private string? Alignment { get; set; }
-    private string? Tone { get; set; }
-    private string? Genre { get; set; }
-    private string? MustInclude { get; set; }
-    private string? Avoid { get; set; }
-    private string? Setting { get; set; }
-
-    private List<CharacterDto>? GeneratedCharacters;
-    private bool IsLoading;
-    private string? ErrorMessage;
-
-    private bool AdvancedOptionsOpen { get; set; } = false;
-
-    private bool AnyAdvancedOptionSet =>
-        Level.HasValue || !string.IsNullOrWhiteSpace(Race) || !string.IsNullOrWhiteSpace(ClassBias) ||
-        !string.IsNullOrWhiteSpace(Alignment) || !string.IsNullOrWhiteSpace(Tone) ||
-        !string.IsNullOrWhiteSpace(Genre) || !string.IsNullOrWhiteSpace(MustInclude) ||
-        !string.IsNullOrWhiteSpace(Avoid) || !string.IsNullOrWhiteSpace(Setting) || Count != 1;
-
-    private void ResetAdvancedOptions()
-    {
-        Count = 1;
-        Level = null;
-        Race = ClassBias = Alignment = Tone = Genre = MustInclude = Avoid = Setting = null;
-    }
-
-    private async Task GenerateCharacters()
-    {
-        if (IsLoading) return;
-
-        IsLoading = true;
-        ErrorMessage = null;
-        GeneratedCharacters = null;
-        StateHasChanged();
-
-        try
-        {
-            var trimmed = Prompt?.Trim();
-            if (string.IsNullOrWhiteSpace(trimmed))
-            {
-                ErrorMessage = "Please enter a prompt.";
-                return;
-            }
-
-            GeneratedCharacters = await CharacterService.GenerateCharacterAsync(
-                prompt: trimmed,
-                count: Count,
-                tone: Tone,
-                genre: Genre,
-                mustInclude: MustInclude,
-                avoid: Avoid,
-                level: Level,
-                race: Race,
-                @class: ClassBias,
-                alignment: Alignment,
-                setting: Setting
-            );
-
-            if (GeneratedCharacters is null || !GeneratedCharacters.Any())
-                ErrorMessage = "No characters were returned by the service.";
-        }
-        catch (Exception ex)
-        {
-            ErrorMessage = $"Error generating character(s): {ex.Message}";
-        }
-        finally
-        {
-            IsLoading = false;
-            StateHasChanged();
-        }
-    }
-
-    private void ClearAll()
-    {
-        Prompt = string.Empty;
-        Count = 1;
-        Level = null;
-        Race = ClassBias = Alignment = Tone = Genre = MustInclude = Avoid = Setting = null;
-        GeneratedCharacters = null;
-        ErrorMessage = null;
-    }
-
-    private static string ToJsonPretty(CharacterDto dto)
-    {
-        var opts = new JsonSerializerOptions { WriteIndented = true };
-        return JsonSerializer.Serialize(dto, opts);
-    }
-
-    [Parameter] public string ClassName { get; set; } = string.Empty;
-    [Parameter] public int FeatureLevel { get; set; }
-
-    private IEnumerable<string>? Features;
-    private IEnumerable<string>? Equipment;
-    private IEnumerable<string>? Spells;
-    private IEnumerable<WeaponDto>? Weapons;
-    private IEnumerable<ArmorDto>? Armor;
-    private List<(string Id, string Name)> Backgrounds = new();
-    private IEnumerable<string>? Subclasses;
-
-    private string? SelectedBackgroundId;
-    private string? SelectedSubclass;
-    private string? SelectedArmor;
-    private string? SelectedWeapon;
-
-    private IEnumerable<string> ClassOptions => new List<string> { "Fighter", "Wizard", "Ranger", "Barbarian", "Rogue", "Cleric", "Monk", "Paladin", "Sorcerer", "Warlock", "Bard", "Druid", "Artificer"};
-
-    private List<string> AllClasses = new();
-
-    protected override async Task OnInitializedAsync()
-    {
-        // Use the correct synchronous method for classes
-        AllClasses = CharacterRepository.GetAllClasses().ToList();
-        Backgrounds = (await CharacterRepository.GetAllBackgroundsAsync()).ToList();
-        Armor = (await CharacterRepository.GetAllArmorAsync("")).ToList();
-        Weapons = (await CharacterRepository.GetAllWeaponsAsync("")).ToList();
-        Subclasses = !string.IsNullOrWhiteSpace(ClassBias)
-            ? (await CharacterRepository.GetAllSubclassNamesAsync(ClassBias)).ToList()
-            : new List<string>();
-        StateHasChanged();
-    }
-
-    private void OnPresetSelected(ChangeEventArgs e)
-    {
-        Prompt = e.Value?.ToString() ?? "";
-    }
-
-    private async Task SaveTemplate()
-    {
-        var template = new TemplateDto
-        {
-            Prompt = Prompt,
-            Count = Count,
-            Level = Level,
-            Race = Race,
-            ClassBias = ClassBias,
-            Alignment = Alignment,
-            Tone = Tone,
-            Genre = Genre,
-            MustInclude = MustInclude,
-            Avoid = Avoid,
-            Setting = Setting,
-            SelectedBackgroundId = SelectedBackgroundId,
-            SelectedSubclass = SelectedSubclass,
-            SelectedArmor = SelectedArmor,
-            SelectedWeapon = SelectedWeapon
-        };
-        var json = JsonSerializer.Serialize(template);
-        await JS.InvokeVoidAsync("localStorage.setItem", "characterTemplate", json);
-    }
-
-    private async Task LoadTemplate()
-    {
-        var json = await JS.InvokeAsync<string>("localStorage.getItem", "characterTemplate");
-        if (!string.IsNullOrWhiteSpace(json))
-        {
-            var template = JsonSerializer.Deserialize<TemplateDto>(json);
-            if (template != null)
-            {
-                Prompt = template.Prompt;
-                Count = template.Count;
-                Level = template.Level;
-                Race = template.Race;
-                ClassBias = template.ClassBias;
-                Alignment = template.Alignment;
-                Tone = template.Tone;
-                Genre = template.Genre;
-                MustInclude = template.MustInclude;
-                Avoid = template.Avoid;
-                Setting = template.Setting;
-                SelectedBackgroundId = template.SelectedBackgroundId;
-                SelectedSubclass = template.SelectedSubclass;
-                SelectedArmor = template.SelectedArmor;
-                SelectedWeapon = template.SelectedWeapon;
-            }
-        }
-    }
-
-    private void ExportCharactersToJson()
-    {
-        if (GeneratedCharacters is null) return;
-        var json = JsonSerializer.Serialize(GeneratedCharacters, new JsonSerializerOptions { WriteIndented = true });
-        // Use JS interop to trigger download, or show in a modal
-    }
-
-    private async Task OnClassChanged(ChangeEventArgs e)
-    {
-        ClassBias = e.Value?.ToString();
-        Subclasses = !string.IsNullOrWhiteSpace(ClassBias)
-            ? await CharacterRepository.GetAllSubclassNamesAsync(ClassBias)
-            : Enumerable.Empty<string>();
-        Armor = await CharacterRepository.GetAllArmorAsync("");
-        Weapons = await CharacterRepository.GetAllWeaponsAsync("");
-        Backgrounds = (await CharacterRepository.GetAllBackgroundsAsync()).ToList();
-        StateHasChanged();
-    }
-
-    private async Task OnSubclassChanged(ChangeEventArgs e)
-    {
-        SelectedSubclass = e.Value?.ToString();
-        StateHasChanged();
-    }
-
-    private async Task OnLevelChanged(ChangeEventArgs e)
-    {
-        if (int.TryParse(e.Value?.ToString(), out var lvl))
-            FeatureLevel = lvl;
-        await LoadOptions();
-    }
-
-    private CancellationTokenSource? _loadOptionsCts;
-
-    private async Task LoadOptions()
-    {
-        _loadOptionsCts?.Cancel();
-        _loadOptionsCts = new CancellationTokenSource();
-        var token = _loadOptionsCts.Token;
-
-        try
-        {
-            Features = await CharacterRepository.GetClassFeaturesAsync(ClassName, FeatureLevel);
-            Equipment = await CharacterRepository.GetEquipmentByClassAsync(ClassName);
-            Spells = await CharacterRepository.GetSpellsByClassAsync(ClassName, FeatureLevel);
-            Subclasses = await CharacterRepository.GetAllSubclassNamesAsync(ClassName);
-            Armor = await CharacterRepository.GetAllArmorAsync("");
-            Weapons = await CharacterRepository.GetAllWeaponsAsync("");
-            Backgrounds = (await CharacterRepository.GetAllBackgroundsAsync()).ToList();
-        }
-        catch (OperationCanceledException)
-        {
-            // Ignore cancellation
-        }
-    }
-
-    private static readonly HashSet<string> SpellcastingClasses = new()
-    {
-        "Bard", "Cleric", "Druid", "Sorcerer", "Warlock", "Wizard", "Artificer", "Paladin", "Ranger"
-    };
-
-    private static readonly Dictionary<string, HashSet<string>> SpellcastingSubclasses = new()
-    {
-        { "Fighter", new HashSet<string> { "EldritchKnight", "Eldritch_Knight" } },
-        { "Rogue", new HashSet<string> { "ArcaneTrickster", "Arcane_Trickster" } }
-    };
-
-    private bool IsSpellcastingClassOrSubclass(string className, string subclassName = null)
-    {
-        if (SpellcastingClasses.Contains(className))
-            return true;
-        if (!string.IsNullOrEmpty(subclassName) &&
-            SpellcastingSubclasses.TryGetValue(className, out var subclasses) &&
-            subclasses.Contains(subclassName.Replace(" ", "").Replace("-", "").Replace("_", "")))
-            return true;
-        return false;
-    }
-
-    private List<string> spells = new();
-    private List<CantripDto> cantrips = new();
-
-    private Dictionary<string, List<dynamic>> allCosmosData;
 }
 }

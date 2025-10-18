@@ -95,12 +95,12 @@ namespace CloudDragon.Web.Components.Pages
         {
             Dictionary<string, int> statsForPointBuy = new()
             {
-                ["STR"] = character.Stats["Strength"],
-                ["DEX"] = character.Stats["Dexterity"],
-                ["CON"] = character.Stats["Constitution"],
-                ["INT"] = character.Stats["Intelligence"],
-                ["WIS"] = character.Stats["Wisdom"],
-                ["CHA"] = character.Stats["Charisma"]
+                ["STR"] = Math.Clamp(character.Stats["Strength"], 8, 15),
+                ["DEX"] = Math.Clamp(character.Stats["Dexterity"], 8, 15),
+                ["CON"] = Math.Clamp(character.Stats["Constitution"], 8, 15),
+                ["INT"] = Math.Clamp(character.Stats["Intelligence"], 8, 15),
+                ["WIS"] = Math.Clamp(character.Stats["Wisdom"], 8, 15),
+                ["CHA"] = Math.Clamp(character.Stats["Charisma"], 8, 15)
             };
 
             Dictionary<string, int> stats = selectedMethod switch
@@ -295,6 +295,12 @@ namespace CloudDragon.Web.Components.Pages
             {
                 if (!character.Stats.ContainsKey(stat))
                     character.Stats[stat] = 0;
+            }
+
+            if (string.IsNullOrWhiteSpace(SelectedRace))
+            {
+                // Optionally reset bonuses or do nothing
+                return;
             }
 
             var race = CloudDragon.Application.Services.RaceModifierService.GetRace(SelectedRace);
