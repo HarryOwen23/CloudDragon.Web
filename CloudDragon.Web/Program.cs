@@ -16,6 +16,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.SemanticKernel;
 using CloudDragon.Application.Repositories;
+using Microsoft.Azure.Cosmos;
 
 namespace CloudDragon.Web
 {
@@ -101,6 +102,23 @@ namespace CloudDragon.Web
 
             // --- Blazor Server registrations ---
             builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+
+            builder.Services.AddSingleton(sp =>
+            {
+                var config = sp.GetRequiredService<IConfiguration>();
+                var endpoint = config["CosmosDb:EndpointURI"];
+                var key = config["CosmosDb:PrimaryKey"];
+                return new CosmosClient(endpoint, key);
+            });
+            builder.Services.AddSingleton<FeaturesService>(sp =>
+            {
+                var config = sp.GetRequiredService<IConfiguration>();
+                var cosmosClient = sp.GetRequiredService<CosmosClient>();
+                var dbOptions = config.GetSection("CosmosDb");
+                var databaseId = dbOptions["DatabaseId"];
+                var containerId = dbOptions["ContainerId"];
+                return new FeaturesService(cosmosClient, databaseId, containerId);
+            });
 
             var app = builder.Build();
 

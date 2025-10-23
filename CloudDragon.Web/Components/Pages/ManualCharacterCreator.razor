@@ -183,16 +183,22 @@
         <label>Flavor Text:</label>
         <InputTextArea @bind-Value="character.FlavorText" class="form-control" />
     </div>
-    @* <div>
-        <label>Artwork URL:</label>
-        <InputText @bind-Value="character.ArtworkUrl" class="form-control" />
+    <div>
+        <label>Artwork:</label>
+        <InputFile OnChange="HandleSelectedImage" accept="image/*" />
+        @if (!string.IsNullOrWhiteSpace(character.ArtworkUrl))
+        {
+            <div class="mt-2">
+                <img src="@character.ArtworkUrl" alt="Artwork" style="max-width:150px;max-height:150px;object-fit:cover;border-radius:6px;" />
+            </div>
+        }
     </div>
 
     <!-- Combat Stats -->
     <div>
         <label>HP:</label>
         <InputNumber @bind-Value="character.HP" class="form-control" min="0" />
-    </div> *@
+    </div>
     <div>
         <label>AC:</label>
         <InputNumber @bind-Value="character.AC" class="form-control" min="0" />

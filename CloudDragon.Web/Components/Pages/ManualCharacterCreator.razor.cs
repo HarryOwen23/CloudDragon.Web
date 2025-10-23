@@ -19,6 +19,7 @@ namespace CloudDragon.Web.Components.Pages
     public partial class ManualCharacterCreator : ComponentBase
     {
         [Inject] private ICharacterRepository CharacterRepository { get; set; }
+        [Inject] private CloudDragon.Application.Interfaces.IImageStorageService ImageStorageService { get; set; }
 
         private readonly string[] statNames = { "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma" };
         private CharacterDto character = new() { Level = 1 };
@@ -416,5 +417,35 @@ namespace CloudDragon.Web.Components.Pages
 
         public string GetSubclassDisplay() =>
             string.IsNullOrWhiteSpace(character.Subclass) ? "—" : ExtractSubclassName(character.Subclass);
+
+        // New: handle image upload via InputFile
+        private async Task HandleSelectedImage(InputFileChangeEventArgs e)
+        {
+            var file = e.File;
+            if (file == null) return;
+
+            // Validate file size and type (client-side) - server validation should also be performed
+            if (!file.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+            {
+                // TODO: show validation message
+                return;
+            }
+            if (file.Size > 5 * 1024 * 1024)
+            {
+                // TODO: show validation message
+                return;
+            }
+
+            var buffer = new byte[file.Size];
+            await file.OpenReadStream(5 * 1024 * 1024).ReadAsync(buffer);
+            using var ms = new System.IO.MemoryStream(buffer);
+
+            // Use a placeholder user id; in a real app, obtain from auth context
+            var userId = string.IsNullOrWhiteSpace(character.UserId) ? "public" : character.UserId;
+            var url = await ImageStorageService.SaveImageAsync(ms, file.Name, file.ContentType, userId);
+            character.ArtworkUrl = url;
+
+            StateHasChanged();
+        }
     }
 }

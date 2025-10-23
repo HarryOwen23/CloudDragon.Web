@@ -5,6 +5,13 @@
 @if (Character != null)
 {
     <div>
+        @if (!string.IsNullOrWhiteSpace(Character.ArtworkUrl))
+        {
+            <div class="mb-3">
+                <img src="@Character.ArtworkUrl" alt="Character artwork" style="max-width:200px;max-height:200px;object-fit:cover;border-radius:8px;" />
+            </div>
+        }
+
         <strong>Stats:</strong>
         <div class="d-flex flex-wrap gap-2">
             @foreach (var stat in Character.Stats ?? new Dictionary<string, int>())

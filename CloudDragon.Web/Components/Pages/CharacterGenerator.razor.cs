@@ -307,21 +307,56 @@ namespace CloudDragon.Web.Components.Pages
             if (string.IsNullOrWhiteSpace(input))
                 return string.Empty;
 
-            // Remove underscores, hyphens, and parentheses
+            // Remove parentheses and underscores
             var cleaned = input.Replace("_", " ")
-                               .Replace("-", " ")
                                .Replace("(", "")
                                .Replace(")", "");
 
-            // Capitalize each word
+            // Remove "Subclass", "Subclass_", or "Subclass " prefix (case-insensitive)
+            cleaned = System.Text.RegularExpressions.Regex.Replace(cleaned, @"^Subclass[_\s]+", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+            // Trim and capitalize each word
             var words = cleaned.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             for (int i = 0; i < words.Length; i++)
             {
                 if (words[i].Length > 0)
-                    words[i] = char.ToUpper(words[i][0]) + words[i].Substring(1).ToLower();
+                    words[i] = char.ToUpper(words[i][0]) + words[i][1..].ToLower();
             }
 
             return string.Join(" ", words).Trim();
         }
+
+        private static string CleanupSubclassItem(string input)
+        {
+            var cleaned = CleanupCosmosItem(input);
+            // Remove the first word (usually the class name)
+            var words = cleaned.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length > 1)
+                return string.Join(" ", words.Skip(1));
+            return cleaned;
+        }
+
+        private async Task SaveCharacter(CharacterDto character)
+        {
+            try
+            {
+                await CharacterRepository.AddAsync(character);
+                // Optionally show a success message or update UI
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = $"Failed to save character: {ex.Message}";
+            }
+        }
+
+        private static string CleanupBackgroundItem(string input)
+        {
+            // Use the same cleaning as CleanupCosmosItem, but do not remove the first word
+            return CleanupCosmosItem(input);
+        }
+
+        private FeaturesDto? features;
+
+       
     }
 }
