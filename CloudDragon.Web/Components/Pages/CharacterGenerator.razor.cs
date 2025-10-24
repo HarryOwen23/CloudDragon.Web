@@ -113,7 +113,7 @@ namespace CloudDragon.Web.Components.Pages
         private IEnumerable<string>? Spells;
         private IEnumerable<WeaponDto>? Weapons;
         private IEnumerable<ArmorDto>? Armor;
-        private List<(string Id, string Name)> Backgrounds = new();
+        private List<(string Id, string BackgroundName)> Backgrounds = new();
         private IEnumerable<string>? Subclasses;
 
         private string? SelectedBackgroundId;
@@ -284,7 +284,7 @@ namespace CloudDragon.Web.Components.Pages
 
         // --- Add cleaned properties here ---
         public IEnumerable<(string Id, string Name)> CleanedBackgrounds =>
-            Backgrounds.Select(bg => (bg.Id, CleanupCosmosItem(bg.Name)));
+            Backgrounds.Select(bg => (bg.Id, CleanupCosmosItem(bg.BackgroundName)));
 
         public IEnumerable<ArmorDto> CleanedArmor =>
             Armor?.Select(a => new ArmorDto
