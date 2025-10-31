@@ -113,7 +113,7 @@ namespace CloudDragon.Web.Components.Pages
         private IEnumerable<string>? Spells;
         private IEnumerable<WeaponDto>? Weapons;
         private IEnumerable<ArmorDto>? Armor;
-        private List<(string Id, string BackgroundName)> Backgrounds = new();
+        private List<(string Id, string Name)> Backgrounds = new();
         private IEnumerable<string>? Subclasses;
 
         private string? SelectedBackgroundId;
@@ -132,7 +132,9 @@ namespace CloudDragon.Web.Components.Pages
         protected override async Task OnInitializedAsync()
         {
             AllClasses = CharacterRepository.GetAllClasses().ToList();
-            Backgrounds = (await CharacterRepository.GetAllBackgroundsAsync()).ToList();
+            Backgrounds = (await CharacterRepository.GetAllBackgroundsAsync())
+                .Select(bg => (bg.Id, bg.Name))
+                .ToList();
             Armor = (await CharacterRepository.GetAllArmorAsync("")).ToList();
             Weapons = (await CharacterRepository.GetAllWeaponsAsync("")).ToList();
             Subclasses = !string.IsNullOrWhiteSpace(ClassBias)
@@ -211,7 +213,9 @@ namespace CloudDragon.Web.Components.Pages
                 : Enumerable.Empty<string>();
             Armor = await CharacterRepository.GetAllArmorAsync("");
             Weapons = await CharacterRepository.GetAllWeaponsAsync("");
-            Backgrounds = (await CharacterRepository.GetAllBackgroundsAsync()).ToList();
+            Backgrounds = (await CharacterRepository.GetAllBackgroundsAsync())
+                .Select(bg => (bg.Id, bg.Name))
+                .ToList();
         }
 
         private async Task OnSubclassChanged(ChangeEventArgs e)
@@ -242,7 +246,9 @@ namespace CloudDragon.Web.Components.Pages
                 Subclasses = await CharacterRepository.GetAllSubclassNamesAsync(ClassName);
                 Armor = await CharacterRepository.GetAllArmorAsync("");
                 Weapons = await CharacterRepository.GetAllWeaponsAsync("");
-                Backgrounds = (await CharacterRepository.GetAllBackgroundsAsync()).ToList();
+                Backgrounds = (await CharacterRepository.GetAllBackgroundsAsync())
+                    .Select(bg => (bg.Id, bg.Name))
+                    .ToList();
             }
             catch (OperationCanceledException)
             {
@@ -284,7 +290,7 @@ namespace CloudDragon.Web.Components.Pages
 
         // --- Add cleaned properties here ---
         public IEnumerable<(string Id, string Name)> CleanedBackgrounds =>
-            Backgrounds.Select(bg => (bg.Id, CleanupCosmosItem(bg.BackgroundName)));
+            Backgrounds.Select(bg => (bg.Id, CleanupCosmosItem(bg.Name)));
 
         public IEnumerable<ArmorDto> CleanedArmor =>
             Armor?.Select(a => new ArmorDto
