@@ -1,10 +1,10 @@
 ﻿using System;
 using System.Threading.Tasks;
 using CloudDragon.Application.Interfaces;
-using CloudDragon.Application.Services; 
-using CloudDragon.Infrastructure.AI;    
+using CloudDragon.Application.Services;
+using CloudDragon.Infrastructure.AI;
 using CloudDragon.Infrastructure.Config;
-using CloudDragon.Infrastructure.Persistence;
+using CloudDragon.Infrastructure.Persistence; // Ensure this using is present at the top
 using CloudDragon.Web.Components;
 using CloudDragon.Application.Mcp;
 using CloudDragon.Application.Mcp.Tasks;
@@ -46,7 +46,6 @@ namespace CloudDragon.Web
             builder.Services.AddRazorPages();
             builder.Services.AddServerSideBlazor();
 
-            
             // app.MapFallbackToPage("/_Host");
 
             // Use builder.Configuration directly
@@ -119,6 +118,10 @@ namespace CloudDragon.Web
                 var containerId = dbOptions["ContainerId"];
                 return new FeaturesService(cosmosClient, databaseId, containerId);
             });
+
+            //*/ Application services
+            builder.Services.AddScoped<IImageStorageService, ImageStorageService>();
+            //*/
 
             var app = builder.Build();
 

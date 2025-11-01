@@ -132,9 +132,7 @@ namespace CloudDragon.Web.Components.Pages
         protected override async Task OnInitializedAsync()
         {
             AllClasses = CharacterRepository.GetAllClasses().ToList();
-            Backgrounds = (await CharacterRepository.GetAllBackgroundsAsync())
-                .Select(bg => (bg.Id, bg.Name))
-                .ToList();
+            Backgrounds = (await CharacterRepository.GetAllBackgroundsAsync()).ToList();
             Armor = (await CharacterRepository.GetAllArmorAsync("")).ToList();
             Weapons = (await CharacterRepository.GetAllWeaponsAsync("")).ToList();
             Subclasses = !string.IsNullOrWhiteSpace(ClassBias)
@@ -213,9 +211,7 @@ namespace CloudDragon.Web.Components.Pages
                 : Enumerable.Empty<string>();
             Armor = await CharacterRepository.GetAllArmorAsync("");
             Weapons = await CharacterRepository.GetAllWeaponsAsync("");
-            Backgrounds = (await CharacterRepository.GetAllBackgroundsAsync())
-                .Select(bg => (bg.Id, bg.Name))
-                .ToList();
+            Backgrounds = (await CharacterRepository.GetAllBackgroundsAsync()).ToList();
         }
 
         private async Task OnSubclassChanged(ChangeEventArgs e)
@@ -246,9 +242,7 @@ namespace CloudDragon.Web.Components.Pages
                 Subclasses = await CharacterRepository.GetAllSubclassNamesAsync(ClassName);
                 Armor = await CharacterRepository.GetAllArmorAsync("");
                 Weapons = await CharacterRepository.GetAllWeaponsAsync("");
-                Backgrounds = (await CharacterRepository.GetAllBackgroundsAsync())
-                    .Select(bg => (bg.Id, bg.Name))
-                    .ToList();
+                Backgrounds = (await CharacterRepository.GetAllBackgroundsAsync()).ToList();
             }
             catch (OperationCanceledException)
             {
@@ -362,7 +356,5 @@ namespace CloudDragon.Web.Components.Pages
         }
 
         private FeaturesDto? features;
-
-       
     }
 }
