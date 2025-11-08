@@ -5,6 +5,7 @@
 @using CloudDragon.Application.Services
 @using CloudDragon.Application.Interfaces
 @using CloudDragon.Web.Components
+@inject Blazored.LocalStorage.ILocalStorageService LocalStorage
 
 <h3>Manual Character Creator</h3>
 
@@ -20,14 +21,13 @@
     </div>
     <div>
         <label for="race">Race:</label>
-        <select id="race" class="form-select" @bind="SelectedRace" title="Choose your character's race.">
+        <select id="race" class="form-select" @bind="character.Race" title="Choose your character's race.">
             <option value="">Choose a race...</option>
             @foreach (var race in RaceOptions)
             {
                 <option value="@race">@CleanDisplayName(race)</option>
             }
         </select>
-        <button type="button" class="btn btn-info btn-sm" title="@RaceInfo">?</button>
         <ValidationMessage For="@(() => character.Race)" />
     </div>
     <div>
@@ -222,7 +222,7 @@
             <option value="PointBuy">Point Buy</option>
             <option value="StandardArray">Standard Array</option>
         </select>
-        <button type="button" @onclick="GenerateStats" disabled="@IsManual">Generate Stats</button>
+        <button type="button" @onclick="GenerateStats" disabled="@IsManual || string.IsNullOrWhiteSpace(SelectedRace)">Generate Stats</button>
     </div>
     @foreach (var stat in statNames)
     {
@@ -323,6 +323,8 @@
     </div>
 
     <button type="submit">Create Character</button>
+    <button type="button" @onclick="SaveProgress">Save Progress</button>
+    <button type="button" @onclick="LoadProgress">Load Progress</button>
 </EditForm>
 
 <div>

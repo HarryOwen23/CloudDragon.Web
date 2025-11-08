@@ -106,9 +106,9 @@ namespace CloudDragon.Web.Components.Pages
 
             Dictionary<string, int> stats = selectedMethod switch
             {
-                "DiceRoll" => new DiceRollStatGenerator().GenerateStats(SelectedRace),
-                "PointBuy" => new PointBuyStatGenerator().GenerateStats(statsForPointBuy, SelectedRace),
-                "StandardArray" => new StandardArrayStatGenerator().GenerateStats(SelectedRace),
+                "DiceRoll" => new DiceRollStatGenerator().GenerateStats(character.Race),
+                "PointBuy" => new PointBuyStatGenerator().GenerateStats(statsForPointBuy, character.Race),
+                "StandardArray" => new StandardArrayStatGenerator().GenerateStats(character.Race),
                 _ => null
             };
 
@@ -446,6 +446,21 @@ namespace CloudDragon.Web.Components.Pages
             character.ArtworkUrl = url;
 
             StateHasChanged();
+        }
+
+        private async Task SaveProgress()
+        {
+            await LocalStorage.SetItemAsync("character-progress", character);
+        }
+
+        private async Task LoadProgress()
+        {
+            var saved = await LocalStorage.GetItemAsync<CharacterDto>("character-progress");
+            if (saved != null)
+            {
+                character = saved;
+                StateHasChanged();
+            }
         }
     }
 }

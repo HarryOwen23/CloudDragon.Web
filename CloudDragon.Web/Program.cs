@@ -17,6 +17,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.SemanticKernel;
 using CloudDragon.Application.Repositories;
 using Microsoft.Azure.Cosmos;
+using Blazored.LocalStorage; 
 
 namespace CloudDragon.Web
 {
@@ -45,6 +46,7 @@ namespace CloudDragon.Web
             // Create default configuration (appsettings.json + env vars)
             builder.Services.AddRazorPages();
             builder.Services.AddServerSideBlazor();
+            builder.Services.AddBlazoredLocalStorage();
 
             // app.MapFallbackToPage("/_Host");
 
