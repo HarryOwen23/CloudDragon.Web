@@ -6,6 +6,9 @@ using Microsoft.JSInterop;
 
 namespace CloudDragon.Web.Components.Pages
 {
+    /// <summary>
+    /// Blazor component for generating and managing D&D characters.
+    /// </summary>
     public partial class CharacterGenerator : ComponentBase
     {
         [Inject] private ICharacterService CharacterService { get; set; }
@@ -26,18 +29,24 @@ namespace CloudDragon.Web.Components.Pages
         private string? Avoid { get; set; }
         private string? Setting { get; set; }
 
-        private List<CharacterDto>? GeneratedCharacters;
+        private List<CharacterDto> GeneratedCharacters = new();
         private bool IsLoading;
         private string? ErrorMessage;
 
         private bool AdvancedOptionsOpen { get; set; }
 
+        /// <summary>
+        /// Returns true if any advanced option is set.
+        /// </summary>
         private bool AnyAdvancedOptionSet =>
             Level.HasValue || !string.IsNullOrWhiteSpace(Race) || !string.IsNullOrWhiteSpace(ClassBias) ||
             !string.IsNullOrWhiteSpace(Alignment) || !string.IsNullOrWhiteSpace(Tone) ||
             !string.IsNullOrWhiteSpace(Genre) || !string.IsNullOrWhiteSpace(MustInclude) ||
             !string.IsNullOrWhiteSpace(Avoid) || !string.IsNullOrWhiteSpace(Setting) || Count != 1;
 
+        /// <summary>
+        /// Resets all advanced options to their default values.
+        /// </summary>
         private void ResetAdvancedOptions()
         {
             Count = 1;
@@ -45,13 +54,16 @@ namespace CloudDragon.Web.Components.Pages
             Race = ClassBias = Alignment = Tone = Genre = MustInclude = Avoid = Setting = null;
         }
 
+        /// <summary>
+        /// Generates characters using the current prompt and options.
+        /// </summary>
         private async Task GenerateCharacters()
         {
             if (IsLoading) return;
 
             IsLoading = true;
             ErrorMessage = null;
-            GeneratedCharacters = null;
+            GeneratedCharacters = new();
 
             try
             {
@@ -62,7 +74,7 @@ namespace CloudDragon.Web.Components.Pages
                     return;
                 }
 
-                GeneratedCharacters = await CharacterService.GenerateCharacterAsync(
+                var result = await CharacterService.GenerateCharacterAsync(
                     prompt: trimmed,
                     count: Count,
                     tone: Tone,
@@ -75,6 +87,7 @@ namespace CloudDragon.Web.Components.Pages
                     alignment: Alignment,
                     setting: Setting
                 );
+                GeneratedCharacters = result?.ToList() ?? new List<CharacterDto>();
 
                 if (GeneratedCharacters is null || !GeneratedCharacters.Any())
                     ErrorMessage = "No characters were returned by the service.";
@@ -89,13 +102,14 @@ namespace CloudDragon.Web.Components.Pages
             }
         }
 
+        /// <summary>
+        /// Clears all fields and resets advanced options.
+        /// </summary>
         private void ClearAll()
         {
             Prompt = string.Empty;
-            Count = 1;
-            Level = null;
-            Race = ClassBias = Alignment = Tone = Genre = MustInclude = Avoid = Setting = null;
-            GeneratedCharacters = null;
+            ResetAdvancedOptions();
+            GeneratedCharacters = new();
             ErrorMessage = null;
         }
 
@@ -105,7 +119,13 @@ namespace CloudDragon.Web.Components.Pages
             return JsonSerializer.Serialize(dto, opts);
         }
 
+        /// <summary>
+        /// The selected class name for feature/spell lookup.
+        /// </summary>
         [Parameter] public string ClassName { get; set; } = string.Empty;
+        /// <summary>
+        /// The selected feature level for class features.
+        /// </summary>
         [Parameter] public int FeatureLevel { get; set; }
 
         private IEnumerable<string>? Features;
@@ -129,6 +149,9 @@ namespace CloudDragon.Web.Components.Pages
 
         private List<string> AllClasses = new();
 
+        /// <summary>
+        /// Loads initial data for classes, backgrounds, armor, weapons, and subclasses.
+        /// </summary>
         protected override async Task OnInitializedAsync()
         {
             AllClasses = CharacterRepository.GetAllClasses().ToList();
@@ -145,30 +168,43 @@ namespace CloudDragon.Web.Components.Pages
             Prompt = e.Value?.ToString() ?? "";
         }
 
+        /// <summary>
+        /// Saves the current template to local storage.
+        /// </summary>
         private async Task SaveTemplate()
         {
-            var template = new TemplateDto
+            try
             {
-                Prompt = Prompt,
-                Count = Count,
-                Level = Level,
-                Race = Race,
-                ClassBias = ClassBias,
-                Alignment = Alignment,
-                Tone = Tone,
-                Genre = Genre,
-                MustInclude = MustInclude,
-                Avoid = Avoid,
-                Setting = Setting,
-                SelectedBackgroundId = SelectedBackgroundId,
-                SelectedSubclass = SelectedSubclass,
-                SelectedArmor = SelectedArmor,
-                SelectedWeapon = SelectedWeapon
-            };
-            var json = JsonSerializer.Serialize(template);
-            await JS.InvokeVoidAsync("localStorage.setItem", "characterTemplate", json);
+                var template = new TemplateDto
+                {
+                    Prompt = Prompt,
+                    Count = Count,
+                    Level = Level,
+                    Race = Race,
+                    ClassBias = ClassBias,
+                    Alignment = Alignment,
+                    Tone = Tone,
+                    Genre = Genre,
+                    MustInclude = MustInclude,
+                    Avoid = Avoid,
+                    Setting = Setting,
+                    SelectedBackgroundId = SelectedBackgroundId,
+                    SelectedSubclass = SelectedSubclass,
+                    SelectedArmor = SelectedArmor,
+                    SelectedWeapon = SelectedWeapon
+                };
+                var json = JsonSerializer.Serialize(template);
+                await JS.InvokeVoidAsync("localStorage.setItem", "characterTemplate", json);
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = $"Failed to save template: {ex.Message}";
+            }
         }
 
+        /// <summary>
+        /// Loads the template from local storage.
+        /// </summary>
         private async Task LoadTemplate()
         {
             var json = await JS.InvokeAsync<string>("localStorage.getItem", "characterTemplate");
@@ -198,7 +234,7 @@ namespace CloudDragon.Web.Components.Pages
 
         private void ExportCharactersToJson()
         {
-            if (GeneratedCharacters is null) return;
+            if (GeneratedCharacters is null || !GeneratedCharacters.Any()) return;
             var json = JsonSerializer.Serialize(GeneratedCharacters, new JsonSerializerOptions { WriteIndented = true });
             // Use JS interop to trigger download, or show in a modal
         }
@@ -276,16 +312,37 @@ namespace CloudDragon.Web.Components.Pages
         private List<CantripDto> cantrips = new();
 
         // --- Optimized: Expose cleaned properties for markup ---
+        /// <summary>
+        /// Cleaned features for display.
+        /// </summary>
         public IEnumerable<string> CleanedFeatures => Features?.Select(CleanupCosmosItem) ?? Enumerable.Empty<string>();
+        /// <summary>
+        /// Cleaned spells for display.
+        /// </summary>
         public IEnumerable<string> CleanedSpells => spells?.Select(CleanupCosmosItem) ?? Enumerable.Empty<string>();
+        /// <summary>
+        /// Cleaned subclasses for display.
+        /// </summary>
         public IEnumerable<string> CleanedSubclasses => Subclasses?.Select(CleanupCosmosItem) ?? Enumerable.Empty<string>();
+        /// <summary>
+        /// Cleaned class bias for display.
+        /// </summary>
         public string CleanedClassBias => CleanupCosmosItem(ClassBias);
+        /// <summary>
+        /// Cleaned selected subclass for display.
+        /// </summary>
         public string CleanedSelectedSubclass => CleanupCosmosItem(SelectedSubclass);
 
         // --- Add cleaned properties here ---
+        /// <summary>
+        /// Cleaned backgrounds for display.
+        /// </summary>
         public IEnumerable<(string Id, string Name)> CleanedBackgrounds =>
             Backgrounds.Select(bg => (bg.Id, CleanupCosmosItem(bg.Name)));
 
+        /// <summary>
+        /// Cleaned armor for display.
+        /// </summary>
         public IEnumerable<ArmorDto> CleanedArmor =>
             Armor?.Select(a => new ArmorDto
             {
@@ -293,6 +350,9 @@ namespace CloudDragon.Web.Components.Pages
                 ArmorClass = a.ArmorClass
             }) ?? Enumerable.Empty<ArmorDto>();
 
+        /// <summary>
+        /// Cleaned weapons for display.
+        /// </summary>
         public IEnumerable<WeaponDto> CleanedWeapons =>
             Weapons?.Select(w => new WeaponDto
             {
@@ -336,6 +396,9 @@ namespace CloudDragon.Web.Components.Pages
             return cleaned;
         }
 
+        /// <summary>
+        /// Saves a character to the repository.
+        /// </summary>
         private async Task SaveCharacter(CharacterDto character)
         {
             try

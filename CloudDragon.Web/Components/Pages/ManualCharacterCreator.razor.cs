@@ -8,7 +8,6 @@ using CloudDragon.Application.DTOs;
 using CloudDragon.Application.Services.StatGenerator;
 using CloudDragon.Application.Interfaces;
 
-
 namespace CloudDragon.Web.Components.Pages
 {
     /// <summary>
@@ -21,8 +20,31 @@ namespace CloudDragon.Web.Components.Pages
         [Inject] private ICharacterRepository CharacterRepository { get; set; }
         [Inject] private CloudDragon.Application.Interfaces.IImageStorageService ImageStorageService { get; set; }
 
+        // Stat mapping improvements
+        private static readonly Dictionary<string, string> StatAbbreviations = new()
+        {
+            {"STR", nameof(CharacterDto.Stats) + "[Strength]"},
+            {"DEX", nameof(CharacterDto.Stats) + "[Dexterity]"},
+            {"CON", nameof(CharacterDto.Stats) + "[Constitution]"},
+            {"INT", nameof(CharacterDto.Stats) + "[Intelligence]"},
+            {"WIS", nameof(CharacterDto.Stats) + "[Wisdom]"},
+            {"CHA", nameof(CharacterDto.Stats) + "[Charisma]"}
+        };
+        private static readonly Dictionary<string, string> StatFullNames = new()
+        {
+            {"Strength", "STR"},
+            {"Dexterity", "DEX"},
+            {"Constitution", "CON"},
+            {"Intelligence", "INT"},
+            {"Wisdom", "WIS"},
+            {"Charisma", "CHA"}
+        };
         private readonly string[] statNames = { "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma" };
-        private CharacterDto character = new() { Level = 1 };
+        private CharacterDto character = new() { Level =1 };
+
+        // Stat generation method enum
+        private enum StatGenerationMethod { Manual, DiceRoll, PointBuy, StandardArray }
+        private StatGenerationMethod selectedMethod = StatGenerationMethod.Manual;
 
         // Dropdown options
         private List<string> RaceOptions = new();
@@ -36,9 +58,6 @@ namespace CloudDragon.Web.Components.Pages
         private string ClassInfo = "Select a class. Classes determine your abilities and progression.";
         private string SubclassInfo = "Select a subclass. Subclasses provide specialized features.";
         private string BackgroundInfo = "Select a background. Backgrounds provide skills, proficiencies, and story hooks.";
-
-        // Stat generation
-        private string selectedMethod = "Manual";
 
         // Features & Spells
         private List<string> ClassFeatures = new();
@@ -104,15 +123,26 @@ namespace CloudDragon.Web.Components.Pages
                 ["CHA"] = Math.Clamp(character.Stats["Charisma"], 8, 15)
             };
 
-            Dictionary<string, int> stats = selectedMethod switch
+            object statsObj = selectedMethod switch
             {
-                "DiceRoll" => new DiceRollStatGenerator().GenerateStats(character.Race),
-                "PointBuy" => new PointBuyStatGenerator().GenerateStats(statsForPointBuy, character.Race),
-                "StandardArray" => new StandardArrayStatGenerator().GenerateStats(character.Race),
+                StatGenerationMethod.DiceRoll => new DiceRollStatGenerator().GenerateStats(character.Race),
+                StatGenerationMethod.PointBuy => new PointBuyStatGenerator().GenerateStats(statsForPointBuy, character.Race),
+                StatGenerationMethod.StandardArray => new StandardArrayStatGenerator().GenerateStats(
+                new Dictionary<string, int>
+                {
+                    ["STR"] = character.Stats.ContainsKey("Strength") ? character.Stats["Strength"] : 1,
+                    ["DEX"] = character.Stats.ContainsKey("Dexterity") ? character.Stats["Dexterity"] : 1,
+                    ["CON"] = character.Stats.ContainsKey("Constitution") ? character.Stats["Constitution"] : 1,
+                    ["INT"] = character.Stats.ContainsKey("Intelligence") ? character.Stats["Intelligence"] : 1,
+                    ["WIS"] = character.Stats.ContainsKey("Wisdom") ? character.Stats["Wisdom"] : 1,
+                    ["CHA"] = character.Stats.ContainsKey("Charisma") ? character.Stats["Charisma"] : 1
+                },
+                character.Race
+            ),
                 _ => null
             };
 
-            if (stats != null)
+            if (statsObj is Dictionary<string, int> stats)
             {
                 foreach (var kvp in stats)
                 {
@@ -127,6 +157,23 @@ namespace CloudDragon.Web.Components.Pages
                         _ => kvp.Key
                     };
                     character.Stats[statName] = kvp.Value;
+                }
+            }
+            else if (statsObj is Dictionary<string, (int Score, int Modifier)> tupleStats)
+            {
+                foreach (var kvp in tupleStats)
+                {
+                    string statName = kvp.Key switch
+                    {
+                        "STR" => "Strength",
+                        "DEX" => "Dexterity",
+                        "CON" => "Constitution",
+                        "INT" => "Intelligence",
+                        "WIS" => "Wisdom",
+                        "CHA" => "Charisma",
+                        _ => kvp.Key
+                    };
+                    character.Stats[statName] = kvp.Value.Score;
                 }
             }
         }
@@ -161,7 +208,7 @@ namespace CloudDragon.Web.Components.Pages
             }
         }
 
-        private bool IsManual => selectedMethod == "Manual";
+        private bool IsManual => selectedMethod == StatGenerationMethod.Manual;
         private bool IsClassSelected => !string.IsNullOrEmpty(character.Class);
 
         private async Task OnClassChanged(ChangeEventArgs e)

@@ -217,19 +217,19 @@
     <div>
         <label>Method:</label>
         <select @bind="selectedMethod">
-            <option value="Manual">Manual Entry</option>
-            <option value="DiceRoll">Dice Roll</option>
-            <option value="PointBuy">Point Buy</option>
-            <option value="StandardArray">Standard Array</option>
+            <option value="@StatGenerationMethod.Manual">Manual Entry</option>
+            <option value="@StatGenerationMethod.DiceRoll">Dice Roll</option>
+            <option value="@StatGenerationMethod.PointBuy">Point Buy</option>
+            <option value="@StatGenerationMethod.StandardArray">Standard Array</option>
         </select>
-        <button type="button" @onclick="GenerateStats" disabled="@IsManual || string.IsNullOrWhiteSpace(SelectedRace)">Generate Stats</button>
+        <button type="button" @onclick="GenerateStats" disabled="@(selectedMethod == StatGenerationMethod.Manual || string.IsNullOrWhiteSpace(SelectedRace))">Generate Stats</button>
     </div>
     @foreach (var stat in statNames)
     {
         <div>
             <label>@stat:</label>
-            <InputNumber @bind-Value="character.Stats[stat]" min="1" max="30" disabled="@(selectedMethod != "Manual")" />
-            @if (character.Stats[stat] >= 1 && character.Stats[stat] <= 30)
+            <InputNumber @bind-Value="character.Stats[stat]" min="1" max="30" disabled="@(selectedMethod != StatGenerationMethod.Manual)" />
+            @if (character.Stats[stat] >=1 && character.Stats[stat] <=30)
             {
                 <span>Modifier: @AbilityScoreModifierService.GetModifierString(character.Stats[stat])</span>
             }
@@ -237,7 +237,7 @@
             {
                 <span class="text-danger">Invalid score</span>
             }
-            <span title="The modifier is calculated as (Score - 10) / 2, rounded down.">?</span>
+            <span title="The modifier is calculated as (Score -10) /2, rounded down.">?</span>
         </div>
     }
 
