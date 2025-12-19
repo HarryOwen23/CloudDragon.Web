@@ -22,6 +22,12 @@ namespace CloudDragon.Infrastructure.Persistence
             _backup = backup;
         }
 
+        public IEnumerable<string> GetAllClasses()
+        {
+            try { return _primary.GetAllClasses(); }
+            catch { return _backup.GetAllClasses(); }
+        }
+
         public async Task<string> CreateAsync(CharacterDto character)
         {
             try { return await _primary.CreateAsync(character); }
@@ -74,15 +80,15 @@ namespace CloudDragon.Infrastructure.Persistence
             catch { return await _backup.ExistsAsync(id); }
         }
 
-        public async Task<IEnumerable<CharacterDto>> GetaAllByUserIdAsync(string userId)
+        public async Task<IEnumerable<CharacterDto>> GetAllByUserIdAsync(string userId)
         {
             try
             {
-                var result = await _primary.GetaAllByUserIdAsync(userId);
+                var result = await _primary.GetAllByUserIdAsync(userId);
                 if (result != null && result.Any()) return result;
             }
             catch { }
-            return await _backup.GetaAllByUserIdAsync(userId);
+            return await _backup.GetAllByUserIdAsync(userId);
         }
 
         public async Task<IEnumerable<string>> GetClassFeaturesAsync(string className, int level)
@@ -127,10 +133,22 @@ namespace CloudDragon.Infrastructure.Persistence
             catch { return await _backup.GetAllSubclassNamesAsync(className); }
         }
 
-        public async Task<IEnumerable<(string Id, string Name)>> GetAllBackgroundsAsync()
+        public async Task<IEnumerable<BackgroundDto>> GetAllBackgroundsAsync()
         {
             try { return await _primary.GetAllBackgroundsAsync(); }
             catch { return await _backup.GetAllBackgroundsAsync(); }
+        }
+
+        public async Task<IEnumerable<string>> GetAllSpellcastingClassesAsync()
+        {
+            try { return await _primary.GetAllSpellcastingClassesAsync(); }
+            catch { return await _backup.GetAllSpellcastingClassesAsync(); }
+        }
+
+        public async Task<IEnumerable<CantripDto>> GetCantripsByClassAsync(string className)
+        {
+            try { return await _primary.GetCantripsByClassAsync(className); }
+            catch { return await _backup.GetCantripsByClassAsync(className); }
         }
     }
 }

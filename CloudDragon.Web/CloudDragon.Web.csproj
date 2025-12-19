@@ -17,9 +17,9 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\CloudDragon.Application\CloudDragon.Application.csproj" />
-		<ProjectReference Include="..\..\CloudDragon.Domain\CloudDragon.Domain.csproj" />
-		<ProjectReference Include="..\..\CloudDragon.Infrastructure\CloudDragon.Infrastructure.csproj" />
+		<ProjectReference Include="..\CloudDragon.Application\CloudDragon.Application.csproj" />
+		<ProjectReference Include="..\CloudDragon.Domain\CloudDragon.Domain.csproj" />
+		<ProjectReference Include="..\CloudDragon.Infrastructure\CloudDragon.Infrastructure.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

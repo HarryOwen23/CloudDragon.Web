@@ -1,6 +1,6 @@
 ﻿@using CloudDragon.Application.DTOs
 @code {
-    [Parameter] public CharacterDto Character { get; set; }
+    [Parameter] public CharacterDto Character { get; set; } = new();
 }
 @if (Character != null)
 {

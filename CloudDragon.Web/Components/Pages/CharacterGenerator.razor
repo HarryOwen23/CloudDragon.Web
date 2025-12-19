@@ -1,559 +1,161 @@
 @page "/character-generator"
-@using System.Text.Json
-@using CloudDragon.Application.Interfaces
 @using CloudDragon.Application.DTOs
 
-<h3 class="mb-4">Character Generator</h3>
+<h3 class="mb-3">Character Generator</h3>
 
-@{
-    var isCaster = IsSpellcastingClassOrSubclass(ClassBias, SelectedSubclass);
-    var previewChar = GeneratedCharacters?.FirstOrDefault();
-}
-
-<!-- Live Preview Panel -->
-<div class="card mb-3">
-    <div class="card-header bg-light">
-        <strong>Live Preview</strong>
-    </div>
-    <div class="card-body">
-        <div><strong>Name:</strong> @Prompt</div>
-        <div><strong>Class:</strong> @(CleanedClassBias ?? "—")</div>
-        <div><strong>Subclass:</strong> @(CleanedSelectedSubclass ?? "—")</div>
-        <div><strong>Race:</strong> @(Race ?? "—")</div>
-        <div><strong>Level:</strong> @(Level ?? 1)</div>
-
-        @if (previewChar is not null)
-        {
-            <div>
-                <strong>Stats:</strong>
-                <div class="d-flex flex-wrap gap-2">
-                    @foreach (var stat in previewChar.Stats ?? Enumerable.Empty<KeyValuePair<string, int>>())
-                    {
-                        <span class="badge bg-secondary">@stat.Key: @stat.Value</span>
-                    }
-                </div>
-            </div>
-
-            @if (previewChar.Features?.Any() == true)
-            {
-                <div class="mt-2">
-                    <strong>Features:</strong>
-                    <ul class="mb-0">
-                        @foreach (var feature in previewChar.Features)
-                        {
-                            <li>@CleanupCosmosItem(feature)</li>
-                        }
-                    </ul>
-                </div>
-            }
-
-            @if (isCaster && previewChar.Spells?.Any() == true)
-            {
-                <div class="mt-2">
-                    <strong>Spells:</strong>
-                    <ul class="mb-0">
-                        @foreach (var spell in previewChar.Spells)
-                        {
-                            <li>@CleanupCosmosItem(spell)</li>
-                        }
-                    </ul>
-                </div>
-            }
-
-            @if (isCaster && (cantrips?.Any() == true))
-            {
-                <div class="mt-2">
-                    <strong>Cantrips:</strong>
-                    <ul class="mb-0">
-                        @foreach (var cantrip in cantrips)
-                        {
-                            <li>@CleanupCosmosItem(cantrip.Cantrip) (@CleanupCosmosItem(cantrip.School))</li>
-                        }
-                    </ul>
-                </div>
-            }
-        }
-        else
-        {
-            <div class="text-muted">No character generated yet.</div>
-        }
-    </div>
-</div>
-
-<div class="card mb-3">
-    <div class="card-body">
-        <!-- Prompt -->
-        <div class="mb-3">
-            <label class="form-label" for="prompt">
-                Character Prompt
-                <span class="ms-1" title="Describe your character's concept.">
-                    <i class="bi bi-info-circle"></i>
-                </span>
-            </label>
-            <input id="prompt"
-                   class="form-control @(string.IsNullOrWhiteSpace(Prompt) ? "is-invalid" : "")"
-                   @bind="Prompt"
-                   @bind:event="oninput"
-                   required
-                   placeholder="Describe your character..." />
-            @if (string.IsNullOrWhiteSpace(Prompt))
-            {
-                <div class="invalid-feedback">Prompt is required.</div>
-            }
-        </div>
-
-        <!-- Presets -->
-        <div class="mb-3 d-flex align-items-end gap-2 flex-wrap">
-            <div class="flex-grow-1">
-                <label class="form-label" for="preset-select">Presets</label>
-                <select id="preset-select" class="form-select" @onchange="OnPresetSelected">
-                    <option value="">Choose a preset...</option>
-                    <option value="level 3 human wizard">Classic Wizard</option>
-                    <option value="level 2 halfling rogue">Stealth Rogue</option>
-                    <option value="level 5 dwarf fighter">Dwarven Fighter</option>
-                </select>
-            </div>
-
-            <button class="btn btn-sm btn-outline-secondary" @onclick="SaveTemplate" title="Save current as template">
-                <i class="bi bi-save"></i> Save Template
-            </button>
-            <button class="btn btn-sm btn-outline-secondary" @onclick="LoadTemplate" title="Load template">
-                <i class="bi bi-upload"></i> Load Template
-            </button>
-        </div>
-
-        <!-- Advanced Options Toggle -->
-        <button class="btn btn-link p-0 mb-3" type="button"
-                @onclick="() => AdvancedOptionsOpen = !AdvancedOptionsOpen"
-                aria-expanded="@AdvancedOptionsOpen"
-                aria-controls="advancedOptions"
-                title="Show advanced character options">
-            <span>Advanced options</span>
-            @if (AnyAdvancedOptionSet)
-            {
-                <span class="badge bg-info ms-2" title="Advanced options are set">!</span>
-            }
-        </button>
-
-        <!-- Advanced Options -->
-        @if (AdvancedOptionsOpen)
-        {
-            <div id="advancedOptions" class="mb-3" aria-live="polite">
-                <div class="card mb-3">
-                    <div class="card-body">
-                        <fieldset class="border p-3 mb-3">
-                            <legend class="float-none w-auto px-2">Character Details</legend>
-
-                            <div class="row g-3">
-                                <div class="col-md-3">
-                                    <label for="count" class="form-label">Count</label>
-                                    <input id="count" type="number" class="form-control" min="1" max="6" @bind="Count" />
-                                    @if (Count < 1 || Count > 6)
-                                    {
-                                        <div class="text-danger">Count must be between 1 and 6.</div>
-                                    }
-                                </div>
-
-                                <div class="col-md-3">
-                                    <label for="level" class="form-label">Level</label>
-                                    <input id="level" type="number" class="form-control" min="1" max="20" @bind="Level" />
-                                    @if (Level < 1 || Level > 20)
-                                    {
-                                        <div class="text-danger">Level must be between 1 and 20.</div>
-                                    }
-                                </div>
-
-                                <div class="col-md-3">
-                                    <label for="race" class="form-label">Race (bias)</label>
-                                    <input id="race" class="form-control" @bind="Race" />
-                                </div>
-
-                                <div class="col-md-3">
-                                    <label for="class-select" class="form-label">
-                                        Main Class (D&D Class)
-                                        <span class="ms-1" title="Select the main D&D class for your character.">
-                                            <i class="bi bi-info-circle"></i>
-                                        </span>
-                                    </label>
-
-                                    <!-- Keep handler; avoid mixing raw value= with @bind -->
-                                    <select id="class-select"
-                                            class="form-select"
-                                            @onchange="OnClassChanged">
-                                        <option value="">Choose a class...</option>
-                                        @foreach (var c in AllClasses ?? Enumerable.Empty<string>())
-                                        {
-                                            <option selected="@(c == ClassBias)" value="@c">@CleanupCosmosItem(c)</option>
-                                        }
-                                    </select>
-                                </div>
-
-                                <div class="col-md-3">
-                                    <label for="alignment" class="form-label">Alignment (bias)</label>
-                                    <input id="alignment" class="form-control" @bind="Alignment" placeholder="e.g., NeutralGood" />
-                                </div>
-
-                                <div class="col-12">
-                                    <label for="background-select" class="form-label">Background</label>
-                                    <select id="background-select" class="form-select" @bind="SelectedBackgroundId">
-                                        <option value="">Choose a background...</option>
-                                        @foreach (var bg in CleanedBackgrounds ?? Enumerable.Empty<(string Id, string Name)>())
-                                        {
-                                            <option value="@bg.Id">@bg.Name</option>
-                                        }
-                                    </select>
-                                </div>
-
-                                <div class="col-12">
-                                    <label for="subclass-select" class="form-label">
-                                        Subclass
-                                        @if (string.IsNullOrWhiteSpace(ClassBias))
-                                        {
-                                            <span class="ms-1" title="Select a class to enable subclass selection.">
-                                                <i class="bi bi-info-circle"></i>
-                                            </span>
-                                        }
-                                    </label>
-                                    <select id="subclass-select"
-                                            class="form-select"
-                                            @bind="SelectedSubclass"
-                                            @bind:event="onchange"
-                                            disabled="@string.IsNullOrWhiteSpace(ClassBias)">
-                                        <option value="">Choose a subclass...</option>
-                                        @foreach (var sc in CleanedSubclasses ?? Enumerable.Empty<string>())
-                                        {
-                                            <option value="@sc">@CleanupSubclassItem(sc)</option>
-                                        }
-                                    </select>
-                                </div>
-
-                                <div class="col-md-6">
-                                    <label for="armor-select" class="form-label">Armor</label>
-                                    <select id="armor-select" class="form-select" @bind="SelectedArmor">
-                                        <option value="">Choose armor...</option>
-                                        @foreach (var armor in CleanedArmor ?? Enumerable.Empty<ArmorDto>())
-                                        {
-                                            <option value="@armor.Name">@armor.Name (@armor.ArmorClass)</option>
-                                        }
-                                    </select>
-                                </div>
-
-                                <div class="col-md-6">
-                                    <label for="weapon-select" class="form-label">Weapon</label>
-                                    <select id="weapon-select" class="form-select" @bind="SelectedWeapon">
-                                        <option value="">Choose a weapon...</option>
-                                        @foreach (var weapon in CleanedWeapons ?? Enumerable.Empty<WeaponDto>())
-                                        {
-                                            <option value="@weapon.Name">@weapon.Name (@weapon.Damage @weapon.DamageType)</option>
-                                        }
-                                    </select>
-                                </div>
-                            </div>
-                        </fieldset>
-
-                        <fieldset class="border p-3 mb-3">
-                            <legend class="float-none w-auto px-2">Flavor &amp; Genre</legend>
-
-                            <div class="row g-3">
-                                <div class="col-md-4">
-                                    <label for="tone" class="form-label">Tone</label>
-                                    <input id="tone" class="form-control" @bind="Tone" placeholder="whimsical, heroic, grimdark..." />
-                                </div>
-                                <div class="col-md-4">
-                                    <label for="genre" class="form-label">Genre</label>
-                                    <input id="genre" class="form-control" @bind="Genre" placeholder="high fantasy, sword &amp; sorcery..." />
-                                </div>
-                                <div class="col-md-4">
-                                    <label for="setting" class="form-label">Setting blurb</label>
-                                    <textarea id="setting" class="form-control" rows="2" @bind="Setting" placeholder="Short world/setting note to ground the results"></textarea>
-                                </div>
-                            </div>
-                        </fieldset>
-
-                        <fieldset class="border p-3">
-                            <legend class="float-none w-auto px-2">Content Guidance</legend>
-
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label for="must-include" class="form-label">Must include</label>
-                                    <input id="must-include" class="form-control" @bind="MustInclude" placeholder="comma-separated elements that must appear" title="Elements that must be included in the character" />
-                                </div>
-                                <div class="col-md-6">
-                                    <label for="avoid" class="form-label">Avoid</label>
-                                    <input id="avoid" class="form-control" @bind="Avoid" placeholder="comma-separated elements to avoid" title="Elements that should be avoided in the character" />
-                                </div>
-                                <div class="col-12">
-                                    <label class="form-label">
-                                        Content guidance
-                                        <span class="ms-1" title="Use free text or JSON to specify content restrictions.">
-                                            <i class="bi bi-info-circle"></i>
-                                        </span>
-                                    </label>
-                                    <!-- Intentionally left as informational; add control if needed -->
-                                </div>
-                            </div>
-                        </fieldset>
-                    </div>
-                </div>
-            </div>
-        }
-    </div>
-</div>
-
-<!-- Actions -->
-<div class="d-flex gap-2 mb-4 flex-wrap">
-    <button type="button" class="btn btn-primary" @onclick="GenerateCharacters" disabled="@IsLoading">
-        @(IsLoading ? "Generating..." : "Generate")
-    </button>
-    <button type="button" class="btn btn-outline-secondary" @onclick="ClearAll" disabled="@IsLoading">
-        <i class="bi bi-x-circle"></i> Clear
-    </button>
-    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="ResetAdvancedOptions" title="Reset all advanced options">
-        <i class="bi bi-arrow-repeat"></i> Reset Advanced Options
-    </button>
-</div>
-
-@if (!string.IsNullOrWhiteSpace(ErrorMessage))
-{
-    <div class="alert alert-danger">@ErrorMessage</div>
-}
-
-<!-- Results -->
-@if (GeneratedCharacters?.Any() == true)
-{
+<EditForm Model="@this" OnValidSubmit="GenerateCharacters">
     <div class="card mb-3">
-        <div class="card-body">
-            <h4>Generated Characters</h4>
-            <div class="row row-cols-1 row-cols-md-2 g-3">
-                @foreach (var character in GeneratedCharacters)
+        <div class="card-body row g-3">
+            <div class="col-md-6">
+                <label class="form-label" for="prompt">Prompt</label>
+                <InputText id="prompt" class="form-control" @bind-Value="Prompt" required />
+                <div class="form-text">Describe the character concept.</div>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Count</label>
+                <InputNumber class="form-control" @bind-Value="Count" Min="1" Max="6" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Level</label>
+                <InputNumber class="form-control" @bind-Value="Level" Min="1" Max="20" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Race</label>
+                <InputText class="form-control" @bind-Value="Race" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Class</label>
+                <InputSelect class="form-select" @bind-Value="ClassBias">
+                    <option value="">Any</option>
+                    @foreach (var c in AllClasses)
+                    {
+                        <option value="@c">@c</option>
+                    }
+                </InputSelect>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Background</label>
+                <InputSelect class="form-select" @bind-Value="SelectedBackgroundId">
+                    <option value="">Any</option>
+                    @foreach (var bg in Backgrounds)
+                    {
+                        <option value="@bg.Id">@bg.Name</option>
+                    }
+                </InputSelect>
+            </div>
+            <div class="col-12 d-flex gap-2">
+                <button class="btn btn-primary" type="submit" disabled="@IsLoading">
+                    @(IsLoading ? "Generating..." : "Generate")
+                </button>
+                <button class="btn btn-outline-secondary" type="button" @onclick="ClearResults" disabled="@IsLoading">Clear</button>
+                @if (!string.IsNullOrWhiteSpace(ErrorMessage))
                 {
-                    <div class="col">
-                        <div class="card h-100">
-                            <div class="card-body">
-                                <h4 class="card-title mb-1">@character.Name</h4>
-
-                                <div class="text-muted mb-2">
-                                    <span class="me-2"><strong>Class:</strong> @CleanupCosmosItem(character.Class)</span>
-                                    <span class="me-2"><strong>Race:</strong> @CleanupCosmosItem(character.Race)</span>
-                                    <span class="me-2"><strong>Level:</strong> @character.Level</span>
-                                    <span class="me-2"><strong>Alignment:</strong> @CleanupCosmosItem(character.Alignment)</span>
-                                </div>
-
-                                <div class="mb-2">
-                                    <span class="me-3"><strong>HP:</strong> @character.HP</span>
-                                    <span class="me-3"><strong>AC:</strong> @character.AC</span>
-                                    <span class="me-3"><strong>Speed:</strong> @character.Speed</span>
-                                    <span class="me-3"><strong>Init:</strong> @character.InitiativeBonus</span>
-                                </div>
-
-                                <div class="mb-2">
-                                    <strong>Background:</strong> @CleanupBackgroundItem(character.Background)
-                                    @if (character.Age.HasValue)
-                                    {
-                                        <span class="ms-3"><strong>Age:</strong> @character.Age</span>
-                                    }
-                                </div>
-
-                                @if (!string.IsNullOrWhiteSpace(character.Mood))
-                                {
-                                    <p class="mb-2"><strong>Mood:</strong> @CleanupCosmosItem(character.Mood)</p>
-                                }
-
-                                <p class="mb-2"><strong>Appearance:</strong> @CleanupCosmosItem(character.Appearance)</p>
-                                <p class="mb-2"><strong>Personality:</strong> @CleanupCosmosItem(character.Personality)</p>
-
-                                @if (!string.IsNullOrWhiteSpace(character.Ideals) || !string.IsNullOrWhiteSpace(character.Bonds) || !string.IsNullOrWhiteSpace(character.Flaws))
-                                {
-                                    <div class="mb-2">
-                                        @if (!string.IsNullOrWhiteSpace(character.Ideals))
-                                        {
-                                            <div><strong>Ideals:</strong> @CleanupCosmosItem(character.Ideals)</div>
-                                        }
-                                        @if (!string.IsNullOrWhiteSpace(character.Bonds))
-                                        {
-                                            <div><strong>Bonds:</strong> @CleanupCosmosItem(character.Bonds)</div>
-                                        }
-                                        @if (!string.IsNullOrWhiteSpace(character.Flaws))
-                                        {
-                                            <div><strong>Flaws:</strong> @CleanupCosmosItem(character.Flaws)</div>
-                                        }
-                                    </div>
-                                }
-
-                                @if (!string.IsNullOrWhiteSpace(character.Backstory))
-                                {
-                                    <p class="mb-2"><strong>Backstory:</strong><br />@CleanupCosmosItem(character.Backstory)</p>
-                                }
-
-                                @if (character.Stats?.Any() == true)
-                                {
-                                    <div class="mb-2">
-                                        <strong>Stats:</strong>
-                                        <ul class="mb-2">
-                                            @foreach (var kv in character.Stats)
-                                            {
-                                                <li>@CleanupCosmosItem(kv.Key): @kv.Value</li>
-                                            }
-                                        </ul>
-                                    </div>
-                                }
-
-                                @if (character.SavingThrows?.Any() == true)
-                                {
-                                    <div class="mb-2"><strong>Saving Throws:</strong> @string.Join(", ", character.SavingThrows.Select(CleanupCosmosItem))</div>
-                                }
-
-                                @if (character.Proficiencies?.Any() == true)
-                                {
-                                    <div class="mb-2"><strong>Proficiencies:</strong> @string.Join(", ", character.Proficiencies.Select(CleanupCosmosItem))</div>
-                                }
-
-                                @if (character.Languages?.Any() == true)
-                                {
-                                    <div class="mb-2"><strong>Languages:</strong> @string.Join(", ", character.Languages.Select(CleanupCosmosItem))</div>
-                                }
-
-                                @if (character.Features?.Any() == true)
-                                {
-                                    <div class="mb-2">
-                                        <strong>Features:</strong>
-                                        <ul class="mb-2">
-                                            @foreach (var f in character.Features)
-                                            {
-                                                <li>@CleanupCosmosItem(f)</li>
-                                            }
-                                        </ul>
-                                    </div>
-                                }
-
-                                @if (character.Spells?.Any() == true)
-                                {
-                                    <div class="mb-2">
-                                        <strong>Spells:</strong>
-                                        <ul class="mb-2">
-                                            @foreach (var sp in character.Spells)
-                                            {
-                                                <li>@CleanupCosmosItem(sp)</li>
-                                            }
-                                        </ul>
-                                    </div>
-                                }
-
-                                @if (character.Notes?.Any() == true)
-                                {
-                                    <div class="mb-2">
-                                        <strong>Notes:</strong>
-                                        <ul class="mb-2">
-                                            @foreach (var n in character.Notes)
-                                            {
-                                                <li>@CleanupCosmosItem(n)</li>
-                                            }
-                                        </ul>
-                                    </div>
-                                }
-
-                                @if (character.Equipment?.Any() == true)
-                                {
-                                    <div class="mb-2">
-                                        <strong>Equipment:</strong> @string.Join(", ", character.Equipment.Select(CleanupCosmosItem))
-                                    </div>
-                                }
-
-                                @if (character.Weapons?.Any() == true)
-                                {
-                                    <div class="mb-2">
-                                        <strong>Weapons:</strong>
-                                        <ul class="mb-0">
-                                            @foreach (var w in character.Weapons)
-                                            {
-                                                <li>@CleanupCosmosItem(w.Name) (@CleanupCosmosItem(w.Damage) @CleanupCosmosItem(w.DamageType)) [@CleanupCosmosItem(w.Properties)]</li>
-                                            }
-                                        </ul>
-                                    </div>
-                                }
-
-                                @if (character.Modifiers?.Any() == true)
-                                {
-                                    <div class="mb-2">
-                                        <strong>Modifiers:</strong>
-                                        <ul class="mb-0">
-                                            @foreach (var mod in character.Modifiers)
-                                            {
-                                                <li>@CleanupCosmosItem(mod.Key): @mod.Value</li>
-                                            }
-                                        </ul>
-                                    </div>
-                                }
-
-                                <details class="mt-2">
-                                    <summary>View raw JSON</summary>
-                                    <div class="mt-2">
-                                        <textarea class="form-control" rows="10" readonly id="json-@character.Id">@ToJsonPretty(character)</textarea>
-                                        <div class="mt-2">
-                                            <button type="button" class="btn btn-sm btn-outline-secondary"
-                                                    onclick="navigator.clipboard.writeText(document.getElementById('json-@character.Id').value)">
-                                                Copy JSON
-                                            </button>
-                                        </div>
-                                    </div>
-                                </details>
-
-                                <button class="btn btn-success mt-3" @onclick="() => SaveCharacter(character)">
-                                    <i class="bi bi-save"></i> Save
-                                </button>
-                            </div>
-                        </div>
-                    </div>
+                    <span class="text-danger">@ErrorMessage</span>
                 }
             </div>
         </div>
     </div>
+</EditForm>
 
-    <button class="btn btn-outline-success mb-3" @onclick="ExportCharactersToJson">
-        <i class="bi bi-download"></i> Export to JSON
-    </button>
-}
-
-<!-- Features, Spells, Cantrips Panel -->
-@if (Features is null)
+@if (GeneratedCharacters.Any())
 {
-    <div class="text-center my-3" aria-live="polite">
-        <div class="spinner-border text-primary"></div>
-        <p class="mb-0">Loading features...</p>
+    <div class="row g-3">
+        @foreach (var character in GeneratedCharacters)
+        {
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between">
+                        <strong>@(character.Name ?? "Character")</strong>
+                        <span class="text-muted">Level @character.Level</span>
+                    </div>
+                    <div class="card-body">
+                        <div><strong>Race:</strong> @Clean(character.Race)</div>
+                        <div><strong>Class:</strong> @Clean(character.Class) @if (!string.IsNullOrWhiteSpace(character.Subclass)) { <span>(@Clean(character.Subclass))</span> }</div>
+                        @if (!string.IsNullOrWhiteSpace(character.Background))
+                        {
+                            <div><strong>Background:</strong> @Clean(character.Background)</div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(character.Alignment))
+                        {
+                            <div><strong>Alignment:</strong> @Clean(character.Alignment)</div>
+                        }
+
+                        <div class="mt-2"><strong>HP/AC:</strong> @character.HP / @character.AC</div>
+                        <div><strong>Speed:</strong> @character.Speed | <strong>Initiative:</strong> @character.InitiativeBonus</div>
+
+                        @if (character.Stats?.Any() == true)
+                        {
+                            <div class="mt-2">
+                                <strong>Stats:</strong>
+                                <div class="d-flex flex-wrap gap-2">
+                                    @foreach (var stat in character.Stats)
+                                    {
+                                        <span class="badge bg-secondary">@stat.Key: @stat.Value</span>
+                                    }
+                                </div>
+                            </div>
+                        }
+
+                        @if (character.Features?.Any() == true)
+                        {
+                            <div class="mt-2">
+                                <strong>Features:</strong>
+                                <ul class="mb-0">
+                                    @foreach (var f in character.Features)
+                                    {
+                                        <li>@Clean(f)</li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+
+                        @if (character.Spells?.Any() == true)
+                        {
+                            <div class="mt-2">
+                                <strong>Spells:</strong> @string.Join(", ", character.Spells.Select(Clean))
+                            </div>
+                        }
+
+                        @if (character.Cantrips?.Any() == true)
+                        {
+                            <div class="mt-2">
+                                <strong>Cantrips:</strong> @string.Join(", ", character.Cantrips.Select(c => Clean(c.Cantrip)))
+                            </div>
+                        }
+
+                        @if (character.Equipment?.Any() == true)
+                        {
+                            <div class="mt-2">
+                                <strong>Equipment:</strong> @string.Join(", ", character.Equipment.Select(Clean))
+                            </div>
+                        }
+
+                        @if (character.Languages?.Any() == true)
+                        {
+                            <div class="mt-2">
+                                <strong>Languages:</strong> @string.Join(", ", character.Languages.Select(Clean))
+                            </div>
+                        }
+
+                        @if (character.Weapons?.Any() == true)
+                        {
+                            <div class="mt-2">
+                                <strong>Weapons:</strong>
+                                <ul class="mb-0">
+                                    @foreach (var w in character.Weapons)
+                                    {
+                                        <li>@Clean(w.Name) @if (!string.IsNullOrWhiteSpace(w.Damage)) { <span>(@Clean(w.Damage))</span> }</li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
     </div>
 }
-else if (!Features.Any())
+else if (!IsLoading)
 {
-    <div class="alert alert-info">No features found for this class and level.</div>
-}
-else
-{
-    <ul class="list-group mb-3">
-        @foreach (var feature in CleanedFeatures ?? Enumerable.Empty<string>())
-        {
-            <li class="list-group-item">@feature</li>
-        }
-    </ul>
-}
-
-@if (isCaster && (spells?.Any() == true))
-{
-    <h3>Spells</h3>
-    <ul>
-        @foreach (var spell in CleanedSpells ?? Enumerable.Empty<string>())
-        {
-            <li>@spell</li>
-        }
-    </ul>
-}
-
-@if (isCaster && (cantrips?.Any() == true))
-{
-    <h3>Cantrips</h3>
-    <ul>
-        @foreach (var cantrip in cantrips)
-        {
-            <li>@CleanupCosmosItem(cantrip.Cantrip) (@CleanupCosmosItem(cantrip.School))</li>
-        }
-    </ul>
+    <div class="text-muted">No characters yet. Enter a prompt and generate.</div>
 }

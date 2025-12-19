@@ -15,7 +15,7 @@
 }
 
 @code {
-    [Parameter] public WeaponDto Weapon { get; set; }
+    [Parameter] public WeaponDto Weapon { get; set; } = new();
 
     private static string CleanDisplayName(string input)
     {

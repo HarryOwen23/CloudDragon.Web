@@ -3,13 +3,13 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.10.35201.131
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CloudDragon.Application", "..\CloudDragon.Application\CloudDragon.Application.csproj", "{080DA1D5-DA3D-4E03-B248-1C55C144DBAF}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CloudDragon.Application", "CloudDragon.Application\CloudDragon.Application.csproj", "{080DA1D5-DA3D-4E03-B248-1C55C144DBAF}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CloudDragon.Domain", "..\CloudDragon.Domain\CloudDragon.Domain.csproj", "{D25840A9-B06A-4BFB-AFFE-E74341408BBC}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CloudDragon.Domain", "CloudDragon.Domain\CloudDragon.Domain.csproj", "{D25840A9-B06A-4BFB-AFFE-E74341408BBC}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CloudDragon.Infrastructure", "..\CloudDragon.Infrastructure\CloudDragon.Infrastructure.csproj", "{48DC0861-5905-4900-85C7-3050D6F5F89B}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CloudDragon.Infrastructure", "CloudDragon.Infrastructure\CloudDragon.Infrastructure.csproj", "{48DC0861-5905-4900-85C7-3050D6F5F89B}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CloudDragon.Tests", "..\CloudDragon.Tests\CloudDragon.Tests.csproj", "{89E01672-7DB1-4213-9CC8-E1FDCBA3FA44}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CloudDragon.Tests", "CloudDragon.Tests\CloudDragon.Tests.csproj", "{89E01672-7DB1-4213-9CC8-E1FDCBA3FA44}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{08E9D15B-12B1-4386-87C3-AF5A6F040500}"
 	ProjectSection(SolutionItems) = preProject
