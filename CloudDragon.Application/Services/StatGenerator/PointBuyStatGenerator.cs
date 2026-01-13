@@ -5,13 +5,20 @@ namespace CloudDragon.Application.Services.StatGenerator
     /// </summary>
     public class PointBuyStatGenerator
     {
+        private static readonly string[] StatKeys = new[]
+        {
+            "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"
+        };
+
         public Dictionary<string, int> GenerateStats(Dictionary<string, int> proposed, string? race)
         {
-            proposed ??= new Dictionary<string, int>();
             var result = new Dictionary<string, int>();
-            foreach (var kvp in proposed)
+            proposed ??= new Dictionary<string, int>();
+
+            foreach (var key in StatKeys)
             {
-                result[kvp.Key] = Math.Clamp(kvp.Value, 8, 15);
+                var value = proposed.TryGetValue(key, out var v) ? v : 8;
+                result[key] = Math.Clamp(value, 8, 15);
             }
             ApplyRace(result, race);
             return result;

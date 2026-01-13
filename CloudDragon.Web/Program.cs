@@ -5,7 +5,6 @@ using CloudDragon.Infrastructure.Config;
 using CloudDragon.Infrastructure.Persistence;
 using CloudDragon.Infrastructure.Services;
 using CloudDragon.Web.Components;
-using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,7 +15,13 @@ builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddBlazoredLocalStorage();
 
 // Options
-builder.Services.Configure<CosmosDbOptions>(builder.Configuration.GetSection("CosmosDb"));
+var cosmosSection = builder.Configuration.GetSection("CosmosDb");
+builder.Services.Configure<CosmosDbOptions>(cosmosSection);
+var cosmosOptions = cosmosSection.Get<CosmosDbOptions>() ?? new();
+var cosmosConfigured =
+    !string.IsNullOrWhiteSpace(cosmosOptions.EndpointURI) &&
+    !string.IsNullOrWhiteSpace(cosmosOptions.PrimaryKey) &&
+    !string.IsNullOrWhiteSpace(cosmosOptions.DatabaseId);
 
 // Core services
 builder.Services.AddSingleton<IDiceRoller, DiceRoller>();
@@ -26,24 +31,21 @@ builder.Services.AddScoped<ICharacterService, CharacterService>();
 // Data layer
 builder.Services.AddSingleton<ICharacterRepository>(sp =>
     new FileCharacterRepository(Path.Combine(builder.Environment.ContentRootPath, "CloudDragon.Infrastructure", "Persistence", "Backups")));
-builder.Services.AddSingleton<ICosmosLoader, Cosmos_Loader>();
-builder.Services.AddSingleton<CosmosContainerValidator>();
+
+if (cosmosConfigured)
+{
+    builder.Services.AddSingleton<ICosmosLoader, Cosmos_Loader>();
+    builder.Services.AddSingleton<CosmosContainerValidator>();
+}
 
 var app = builder.Build();
 
 // Validate Cosmos containers at startup (logs warnings if missing)
-using (var scope = app.Services.CreateScope())
+if (cosmosConfigured)
 {
+    using var scope = app.Services.CreateScope();
     var validator = scope.ServiceProvider.GetRequiredService<CosmosContainerValidator>();
     await validator.ValidateAsync();
-
-    var cosmosOptions = scope.ServiceProvider.GetRequiredService<IOptions<CosmosDbOptions>>().Value;
-    if (string.IsNullOrWhiteSpace(cosmosOptions.EndpointURI) ||
-        string.IsNullOrWhiteSpace(cosmosOptions.PrimaryKey) ||
-        string.IsNullOrWhiteSpace(cosmosOptions.DatabaseId))
-    {
-        throw new InvalidOperationException("CosmosDb configuration is missing required values (EndpointURI, PrimaryKey, DatabaseId).");
-    }
 }
 
 if (!app.Environment.IsDevelopment())

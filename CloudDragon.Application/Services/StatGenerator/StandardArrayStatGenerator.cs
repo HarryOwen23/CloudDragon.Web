@@ -1,3 +1,5 @@
+using System.Linq;
+
 namespace CloudDragon.Application.Services.StatGenerator
 {
     /// <summary>
@@ -5,17 +7,32 @@ namespace CloudDragon.Application.Services.StatGenerator
     /// </summary>
     public class StandardArrayStatGenerator
     {
+        private static readonly string[] StatKeys = new[]
+        {
+            "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"
+        };
+
         public Dictionary<string, int> GenerateStats(Dictionary<string, int> preferences, string? race)
         {
             // Standard array 15, 14, 13, 12, 10, 8 assigned in provided order
             var standard = new Queue<int>(new[] { 15, 14, 13, 12, 10, 8 });
             var stats = new Dictionary<string, int>();
+            var orderedKeys = (preferences != null && preferences.Any())
+                ? preferences.Keys.ToList()
+                : StatKeys.ToList();
 
-            if (preferences is null) preferences = new Dictionary<string, int>();
-
-            foreach (var key in preferences.Keys)
+            foreach (var key in orderedKeys)
             {
                 stats[key] = standard.Count > 0 ? standard.Dequeue() : 8;
+            }
+
+            // Ensure all expected stats exist
+            foreach (var key in StatKeys)
+            {
+                if (!stats.ContainsKey(key))
+                {
+                    stats[key] = standard.Count > 0 ? standard.Dequeue() : 8;
+                }
             }
 
             ApplyRace(stats, race);

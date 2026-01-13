@@ -1,3 +1,5 @@
+using System.Linq;
+
 namespace CloudDragon.Application.DTOs
 {
     public class CharacterDto
@@ -53,6 +55,43 @@ namespace CloudDragon.Application.DTOs
         public List<WeaponDto> Weapons { get; set; } = new();
         public Dictionary<string, int> Modifiers { get; set; } = new();
 
-        public CharacterDto Clone() => (CharacterDto)MemberwiseClone();
+        public CharacterDto Clone()
+        {
+            var clone = (CharacterDto)MemberwiseClone();
+
+            clone.Stats = new Dictionary<string, int>(Stats);
+            clone.Abilities = new List<string>(Abilities);
+            clone.Feats = new List<string>(Feats);
+            clone.Languages = new List<string>(Languages);
+            clone.Equipment = new List<string>(Equipment);
+            clone.Proficiencies = new List<string>(Proficiencies);
+            clone.Inventory = new List<string>(Inventory);
+            clone.Traits = new List<string>(Traits);
+            clone.Features = new List<string>(Features);
+            clone.SavingThrows = new List<string>(SavingThrows);
+            clone.Notes = new List<string>(Notes);
+            clone.Spells = new List<string>(Spells);
+            clone.Cantrips = Cantrips.Select(c => new CantripDto
+            {
+                Cantrip = c.Cantrip,
+                School = c.School,
+                Description = c.Description,
+                CastingTime = c.CastingTime,
+                Range = c.Range,
+                Duration = c.Duration,
+                Components = new List<string>(c.Components),
+                Material = c.Material
+            }).ToList();
+            clone.Weapons = Weapons.Select(w => new WeaponDto
+            {
+                Name = w.Name,
+                Damage = w.Damage,
+                DamageType = w.DamageType,
+                Properties = w.Properties
+            }).ToList();
+            clone.Modifiers = new Dictionary<string, int>(Modifiers);
+
+            return clone;
+        }
     }
 }

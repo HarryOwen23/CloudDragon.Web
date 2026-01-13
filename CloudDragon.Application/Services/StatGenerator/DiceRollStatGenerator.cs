@@ -1,3 +1,5 @@
+using System.Linq;
+
 namespace CloudDragon.Application.Services.StatGenerator
 {
     /// <summary>
@@ -21,7 +23,7 @@ namespace CloudDragon.Application.Services.StatGenerator
 
         private static IEnumerable<string> StatKeys() => new[]
         {
-            "STR", "DEX", "CON", "INT", "WIS", "CHA"
+            "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"
         };
 
         private static void ApplyRace(Dictionary<string, int> stats, string? race)
@@ -29,17 +31,7 @@ namespace CloudDragon.Application.Services.StatGenerator
             var bonuses = Application.Services.RaceModifierService.GetRace(race).AbilityScoreBonuses;
             foreach (var bonus in bonuses)
             {
-                var key = bonus.Key switch
-                {
-                    "Strength" => "STR",
-                    "Dexterity" => "DEX",
-                    "Constitution" => "CON",
-                    "Intelligence" => "INT",
-                    "Wisdom" => "WIS",
-                    "Charisma" => "CHA",
-                    _ => bonus.Key
-                };
-                stats[key] = stats.TryGetValue(key, out var current) ? current + bonus.Value : bonus.Value;
+                stats[bonus.Key] = stats.TryGetValue(bonus.Key, out var current) ? current + bonus.Value : bonus.Value;
             }
         }
     }

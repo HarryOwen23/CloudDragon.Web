@@ -11,23 +11,23 @@ namespace CloudDragon.Tests.Services
             var generator = new StandardArrayStatGenerator();
             var preferences = new Dictionary<string, int>
             {
-                ["STR"] = 0,
-                ["DEX"] = 0,
-                ["CON"] = 0,
-                ["INT"] = 0,
-                ["WIS"] = 0,
-                ["CHA"] = 0
+                ["Strength"] = 0,
+                ["Dexterity"] = 0,
+                ["Constitution"] = 0,
+                ["Intelligence"] = 0,
+                ["Wisdom"] = 0,
+                ["Charisma"] = 0
             };
 
             var stats = generator.GenerateStats(preferences, race: null);
 
             Assert.Equal(6, stats.Count);
-            Assert.Equal(15, stats["STR"]);
-            Assert.Equal(14, stats["DEX"]);
-            Assert.Equal(13, stats["CON"]);
-            Assert.Equal(12, stats["INT"]);
-            Assert.Equal(10, stats["WIS"]);
-            Assert.Equal(8, stats["CHA"]);
+            Assert.Equal(15, stats["Strength"]);
+            Assert.Equal(14, stats["Dexterity"]);
+            Assert.Equal(13, stats["Constitution"]);
+            Assert.Equal(12, stats["Intelligence"]);
+            Assert.Equal(10, stats["Wisdom"]);
+            Assert.Equal(8, stats["Charisma"]);
         }
 
         [Fact]
@@ -36,22 +36,22 @@ namespace CloudDragon.Tests.Services
             var generator = new PointBuyStatGenerator();
             var proposed = new Dictionary<string, int>
             {
-                ["STR"] = 5,
-                ["DEX"] = 18,
-                ["CON"] = 12,
-                ["INT"] = 10,
-                ["WIS"] = 9,
-                ["CHA"] = 15
+                ["Strength"] = 5,
+                ["Dexterity"] = 18,
+                ["Constitution"] = 12,
+                ["Intelligence"] = 10,
+                ["Wisdom"] = 9,
+                ["Charisma"] = 15
             };
 
             var stats = generator.GenerateStats(proposed, race: null);
 
-            Assert.Equal(8, stats["STR"]);
-            Assert.Equal(15, stats["DEX"]);
-            Assert.Equal(12, stats["CON"]);
-            Assert.Equal(10, stats["INT"]);
-            Assert.Equal(9, stats["WIS"]);
-            Assert.Equal(15, stats["CHA"]);
+            Assert.Equal(8, stats["Strength"]);
+            Assert.Equal(15, stats["Dexterity"]);
+            Assert.Equal(12, stats["Constitution"]);
+            Assert.Equal(10, stats["Intelligence"]);
+            Assert.Equal(9, stats["Wisdom"]);
+            Assert.Equal(15, stats["Charisma"]);
         }
 
         [Fact]

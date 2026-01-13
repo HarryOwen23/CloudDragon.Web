@@ -29,16 +29,22 @@ namespace CloudDragon.Infrastructure.Services
         /// </summary>
         public async Task ValidateAsync()
         {
-            foreach (var containerName in _options.Containers.Keys)
+            foreach (var kvp in _options.Containers)
             {
-                var exists = await _loader.ContainerExistsAsync(containerName).ConfigureAwait(false);
+                var logicalName = kvp.Key;
+                var configuredName = string.IsNullOrWhiteSpace(kvp.Value?.ContainerName)
+                    ? kvp.Key
+                    : kvp.Value!.ContainerName!;
+
+                var exists = await _loader.ContainerExistsAsync(logicalName).ConfigureAwait(false)
+                    || await _loader.ContainerExistsAsync(configuredName).ConfigureAwait(false);
                 if (!exists)
                 {
-                    _logger.LogWarning("Cosmos container '{Container}' not found. Populate or adjust configuration.", containerName);
+                    _logger.LogWarning("Cosmos container '{Container}' not found. Populate or adjust configuration.", configuredName);
                 }
                 else
                 {
-                    _logger.LogInformation("Cosmos container '{Container}' is available.", containerName);
+                    _logger.LogInformation("Cosmos container '{Container}' is available.", configuredName);
                 }
             }
         }

@@ -24,7 +24,18 @@ namespace CloudDragon.Infrastructure.Persistence
 
             foreach (var entry in config.Containers)
             {
-                _containers[entry.Key] = _database.GetContainer(entry.Key);
+                var logicalName = entry.Key;
+                var containerName = string.IsNullOrWhiteSpace(entry.Value?.ContainerName)
+                    ? entry.Key
+                    : entry.Value!.ContainerName!;
+                var container = _database.GetContainer(containerName);
+
+                // Register by logical name, and by actual container name if different
+                _containers[logicalName] = container;
+                if (!string.Equals(logicalName, containerName, StringComparison.OrdinalIgnoreCase))
+                {
+                    _containers[containerName] = container;
+                }
             }
         }
 
