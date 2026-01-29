@@ -1,3 +1,6 @@
+using System.Linq;
+using CloudDragon.Application.Constants;
+
 namespace CloudDragon.Application.Services.StatGenerator
 {
     /// <summary>
@@ -5,15 +8,12 @@ namespace CloudDragon.Application.Services.StatGenerator
     /// </summary>
     public class PointBuyStatGenerator
     {
-        private static readonly string[] StatKeys = new[]
-        {
-            "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"
-        };
+        private static readonly string[] StatKeys = AbilityScoreKeys.Ordered.ToArray();
 
         public Dictionary<string, int> GenerateStats(Dictionary<string, int> proposed, string? race)
         {
-            var result = new Dictionary<string, int>();
-            proposed ??= new Dictionary<string, int>();
+            var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            proposed ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var key in StatKeys)
             {

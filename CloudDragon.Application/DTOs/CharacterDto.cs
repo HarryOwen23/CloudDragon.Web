@@ -1,4 +1,5 @@
 using System.Linq;
+using CloudDragon.Application.Constants;
 
 namespace CloudDragon.Application.DTOs
 {
@@ -30,15 +31,8 @@ namespace CloudDragon.Application.DTOs
         public int Speed { get; set; } = 30;
         public int InitiativeBonus { get; set; }
 
-        public Dictionary<string, int> Stats { get; set; } = new()
-        {
-            { "Strength", 10 },
-            { "Dexterity", 10 },
-            { "Constitution", 10 },
-            { "Intelligence", 10 },
-            { "Wisdom", 10 },
-            { "Charisma", 10 }
-        };
+        public Dictionary<string, int> Stats { get; set; } = AbilityScoreKeys.Ordered
+            .ToDictionary(k => k, _ => 10, StringComparer.OrdinalIgnoreCase);
 
         public List<string> Abilities { get; set; } = new();
         public List<string> Feats { get; set; } = new();
@@ -53,25 +47,25 @@ namespace CloudDragon.Application.DTOs
         public List<string> Spells { get; set; } = new();
         public List<CantripDto> Cantrips { get; set; } = new();
         public List<WeaponDto> Weapons { get; set; } = new();
-        public Dictionary<string, int> Modifiers { get; set; } = new();
+        public Dictionary<string, int> Modifiers { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
         public CharacterDto Clone()
         {
             var clone = (CharacterDto)MemberwiseClone();
 
-            clone.Stats = new Dictionary<string, int>(Stats);
-            clone.Abilities = new List<string>(Abilities);
-            clone.Feats = new List<string>(Feats);
-            clone.Languages = new List<string>(Languages);
-            clone.Equipment = new List<string>(Equipment);
-            clone.Proficiencies = new List<string>(Proficiencies);
-            clone.Inventory = new List<string>(Inventory);
-            clone.Traits = new List<string>(Traits);
-            clone.Features = new List<string>(Features);
-            clone.SavingThrows = new List<string>(SavingThrows);
-            clone.Notes = new List<string>(Notes);
-            clone.Spells = new List<string>(Spells);
-            clone.Cantrips = Cantrips.Select(c => new CantripDto
+            clone.Stats = new Dictionary<string, int>(Stats ?? new Dictionary<string, int>(), StringComparer.OrdinalIgnoreCase);
+            clone.Abilities = new List<string>(Abilities ?? Enumerable.Empty<string>());
+            clone.Feats = new List<string>(Feats ?? Enumerable.Empty<string>());
+            clone.Languages = new List<string>(Languages ?? Enumerable.Empty<string>());
+            clone.Equipment = new List<string>(Equipment ?? Enumerable.Empty<string>());
+            clone.Proficiencies = new List<string>(Proficiencies ?? Enumerable.Empty<string>());
+            clone.Inventory = new List<string>(Inventory ?? Enumerable.Empty<string>());
+            clone.Traits = new List<string>(Traits ?? Enumerable.Empty<string>());
+            clone.Features = new List<string>(Features ?? Enumerable.Empty<string>());
+            clone.SavingThrows = new List<string>(SavingThrows ?? Enumerable.Empty<string>());
+            clone.Notes = new List<string>(Notes ?? Enumerable.Empty<string>());
+            clone.Spells = new List<string>(Spells ?? Enumerable.Empty<string>());
+            clone.Cantrips = (Cantrips ?? Enumerable.Empty<CantripDto>()).Select(c => new CantripDto
             {
                 Cantrip = c.Cantrip,
                 School = c.School,
@@ -79,17 +73,17 @@ namespace CloudDragon.Application.DTOs
                 CastingTime = c.CastingTime,
                 Range = c.Range,
                 Duration = c.Duration,
-                Components = new List<string>(c.Components),
+                Components = new List<string>(c.Components ?? Enumerable.Empty<string>()),
                 Material = c.Material
             }).ToList();
-            clone.Weapons = Weapons.Select(w => new WeaponDto
+            clone.Weapons = (Weapons ?? Enumerable.Empty<WeaponDto>()).Select(w => new WeaponDto
             {
                 Name = w.Name,
                 Damage = w.Damage,
                 DamageType = w.DamageType,
                 Properties = w.Properties
             }).ToList();
-            clone.Modifiers = new Dictionary<string, int>(Modifiers);
+            clone.Modifiers = new Dictionary<string, int>(Modifiers ?? new Dictionary<string, int>(), StringComparer.OrdinalIgnoreCase);
 
             return clone;
         }

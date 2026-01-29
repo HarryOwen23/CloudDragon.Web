@@ -4,16 +4,16 @@ namespace CloudDragon.Application.Services
     {
         private static readonly Dictionary<string, RaceInfo> Races = new(StringComparer.OrdinalIgnoreCase)
         {
-            ["Human"] = new RaceInfo(new Dictionary<string, int>
+            ["Human"] = new RaceInfo(Bonuses(new Dictionary<string, int>
             {
                 ["Strength"] = 1, ["Dexterity"] = 1, ["Constitution"] = 1,
                 ["Intelligence"] = 1, ["Wisdom"] = 1, ["Charisma"] = 1
-            }),
-            ["Elf"] = new RaceInfo(new Dictionary<string, int> { ["Dexterity"] = 2, ["Wisdom"] = 1 }),
-            ["Dwarf"] = new RaceInfo(new Dictionary<string, int> { ["Constitution"] = 2, ["Strength"] = 1 }),
-            ["Halfling"] = new RaceInfo(new Dictionary<string, int> { ["Dexterity"] = 2, ["Charisma"] = 1 }),
-            ["Tiefling"] = new RaceInfo(new Dictionary<string, int> { ["Charisma"] = 2, ["Intelligence"] = 1 }),
-            ["Dragonborn"] = new RaceInfo(new Dictionary<string, int> { ["Strength"] = 2, ["Charisma"] = 1 }),
+            })),
+            ["Elf"] = new RaceInfo(Bonuses(new Dictionary<string, int> { ["Dexterity"] = 2, ["Wisdom"] = 1 })),
+            ["Dwarf"] = new RaceInfo(Bonuses(new Dictionary<string, int> { ["Constitution"] = 2, ["Strength"] = 1 })),
+            ["Halfling"] = new RaceInfo(Bonuses(new Dictionary<string, int> { ["Dexterity"] = 2, ["Charisma"] = 1 })),
+            ["Tiefling"] = new RaceInfo(Bonuses(new Dictionary<string, int> { ["Charisma"] = 2, ["Intelligence"] = 1 })),
+            ["Dragonborn"] = new RaceInfo(Bonuses(new Dictionary<string, int> { ["Strength"] = 2, ["Charisma"] = 1 })),
         };
 
         public static IEnumerable<string> GetAllRaceNames() => Races.Keys.OrderBy(k => k);
@@ -26,7 +26,10 @@ namespace CloudDragon.Application.Services
 
         public record RaceInfo(Dictionary<string, int> AbilityScoreBonuses)
         {
-            public static RaceInfo Empty { get; } = new(new Dictionary<string, int>());
+            public static RaceInfo Empty { get; } = new(Bonuses(new Dictionary<string, int>()));
         }
+
+        private static Dictionary<string, int> Bonuses(Dictionary<string, int> bonuses) =>
+            new(bonuses, StringComparer.OrdinalIgnoreCase);
     }
 }

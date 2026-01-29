@@ -1,3 +1,5 @@
+using System.Linq;
+using CloudDragon.Application.Constants;
 using CloudDragon.Application.Services.StatGenerator;
 using Xunit;
 
@@ -9,15 +11,7 @@ namespace CloudDragon.Tests.Services
         public void StandardArray_AssignsStandardValuesInOrder()
         {
             var generator = new StandardArrayStatGenerator();
-            var preferences = new Dictionary<string, int>
-            {
-                ["Strength"] = 0,
-                ["Dexterity"] = 0,
-                ["Constitution"] = 0,
-                ["Intelligence"] = 0,
-                ["Wisdom"] = 0,
-                ["Charisma"] = 0
-            };
+            var preferences = AbilityScoreKeys.Ordered.ToDictionary(k => k, _ => 0);
 
             var stats = generator.GenerateStats(preferences, race: null);
 
@@ -34,15 +28,10 @@ namespace CloudDragon.Tests.Services
         public void PointBuy_ClampsWithinRange()
         {
             var generator = new PointBuyStatGenerator();
-            var proposed = new Dictionary<string, int>
-            {
-                ["Strength"] = 5,
-                ["Dexterity"] = 18,
-                ["Constitution"] = 12,
-                ["Intelligence"] = 10,
-                ["Wisdom"] = 9,
-                ["Charisma"] = 15
-            };
+            var proposedValues = new[] { 5, 18, 12, 10, 9, 15 };
+            var proposed = AbilityScoreKeys.Ordered
+                .Zip(proposedValues, (k, v) => new { k, v })
+                .ToDictionary(x => x.k, x => x.v);
 
             var stats = generator.GenerateStats(proposed, race: null);
 
@@ -61,6 +50,7 @@ namespace CloudDragon.Tests.Services
             var stats = generator.GenerateStats(race: null);
 
             Assert.Equal(6, stats.Count);
+            Assert.Equal(AbilityScoreKeys.Ordered.OrderBy(k => k), stats.Keys.OrderBy(k => k));
             Assert.All(stats.Values, v => Assert.InRange(v, 3, 20)); // 4d6 drop lowest + possible race bonus
         }
     }

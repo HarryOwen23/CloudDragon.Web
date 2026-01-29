@@ -1,4 +1,5 @@
 using System.Linq;
+using CloudDragon.Application.Constants;
 
 namespace CloudDragon.Application.Services.StatGenerator
 {
@@ -7,16 +8,13 @@ namespace CloudDragon.Application.Services.StatGenerator
     /// </summary>
     public class StandardArrayStatGenerator
     {
-        private static readonly string[] StatKeys = new[]
-        {
-            "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"
-        };
+        private static readonly string[] StatKeys = AbilityScoreKeys.Ordered.ToArray();
 
         public Dictionary<string, int> GenerateStats(Dictionary<string, int> preferences, string? race)
         {
             // Standard array 15, 14, 13, 12, 10, 8 assigned in provided order
             var standard = new Queue<int>(new[] { 15, 14, 13, 12, 10, 8 });
-            var stats = new Dictionary<string, int>();
+            var stats = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             var orderedKeys = (preferences != null && preferences.Any())
                 ? preferences.Keys.ToList()
                 : StatKeys.ToList();

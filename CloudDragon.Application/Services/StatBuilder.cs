@@ -1,3 +1,4 @@
+using CloudDragon.Application.Constants;
 using CloudDragon.Application.Interfaces;
 
 namespace CloudDragon.Application.Services
@@ -11,13 +12,13 @@ namespace CloudDragon.Application.Services
         {
             var standard = new[] { 15, 14, 13, 12, 10, 8 };
             var keys = StatKeys();
-            return keys.Zip(standard, (k, v) => (k, v)).ToDictionary(k => k.k, v => v.v);
+            return keys.Zip(standard, (k, v) => (k, v)).ToDictionary(k => k.k, v => v.v, StringComparer.OrdinalIgnoreCase);
         }
 
         public Dictionary<string, int> BuildPointBuy(Dictionary<string, int> baseStats)
         {
             if (baseStats is null) throw new ArgumentNullException(nameof(baseStats));
-            var clamped = new Dictionary<string, int>();
+            var clamped = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             foreach (var key in StatKeys())
             {
                 var value = baseStats.TryGetValue(key, out var v) ? v : 8;
@@ -29,7 +30,7 @@ namespace CloudDragon.Application.Services
         public Dictionary<string, int> BuildRolled(IDiceRoller roller)
         {
             if (roller is null) throw new ArgumentNullException(nameof(roller));
-            var result = new Dictionary<string, int>();
+            var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             foreach (var key in StatKeys())
             {
                 var score = roller.Roll(4, 6, dropLowest: 1);
@@ -38,9 +39,6 @@ namespace CloudDragon.Application.Services
             return result;
         }
 
-        private static string[] StatKeys() => new[]
-        {
-            "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"
-        };
+        private static IEnumerable<string> StatKeys() => AbilityScoreKeys.Ordered;
     }
 }

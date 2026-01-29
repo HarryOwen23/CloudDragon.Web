@@ -1,5 +1,7 @@
+using System;
 using CloudDragon.Application.DTOs;
 using CloudDragon.Application.Interfaces;
+using CloudDragon.Application.Constants;
 using Microsoft.AspNetCore.Components;
 
 namespace CloudDragon.Web.Components.Pages
@@ -81,7 +83,15 @@ namespace CloudDragon.Web.Components.Pages
             dto.Equipment ??= new List<string>();
             dto.Languages ??= new List<string>();
             dto.Weapons ??= new List<WeaponDto>();
-            dto.Stats ??= new Dictionary<string, int>();
+            dto.Modifiers ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            dto.Stats ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (var key in AbilityScoreKeys.Ordered)
+            {
+                if (!dto.Stats.ContainsKey(key))
+                {
+                    dto.Stats[key] = 10;
+                }
+            }
             return dto;
         }
 

@@ -1,4 +1,5 @@
 using System.Linq;
+using CloudDragon.Application.Constants;
 
 namespace CloudDragon.Application.Services.StatGenerator
 {
@@ -11,7 +12,7 @@ namespace CloudDragon.Application.Services.StatGenerator
 
         public Dictionary<string, int> GenerateStats(string? race)
         {
-            var stats = new Dictionary<string, int>();
+            var stats = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             foreach (var key in StatKeys())
             {
                 var rolls = Enumerable.Range(0, 4).Select(_ => _random.Next(1, 7)).OrderByDescending(v => v).Take(3);
@@ -21,10 +22,7 @@ namespace CloudDragon.Application.Services.StatGenerator
             return stats;
         }
 
-        private static IEnumerable<string> StatKeys() => new[]
-        {
-            "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"
-        };
+        private static IEnumerable<string> StatKeys() => AbilityScoreKeys.Ordered;
 
         private static void ApplyRace(Dictionary<string, int> stats, string? race)
         {

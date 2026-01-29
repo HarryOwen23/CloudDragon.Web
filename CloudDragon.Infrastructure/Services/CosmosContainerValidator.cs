@@ -29,6 +29,12 @@ namespace CloudDragon.Infrastructure.Services
         /// </summary>
         public async Task ValidateAsync()
         {
+            if (_options?.Containers is null || _options.Containers.Count == 0)
+            {
+                _logger.LogInformation("No Cosmos containers configured; skipping validation.");
+                return;
+            }
+
             foreach (var kvp in _options.Containers)
             {
                 var logicalName = kvp.Key;

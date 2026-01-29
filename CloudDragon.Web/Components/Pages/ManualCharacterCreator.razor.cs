@@ -1,3 +1,4 @@
+using CloudDragon.Application.Constants;
 using CloudDragon.Application.DTOs;
 using CloudDragon.Application.Interfaces;
 using CloudDragon.Application.Services;
@@ -21,10 +22,7 @@ namespace CloudDragon.Web.Components.Pages
         private string SaveMessage = string.Empty;
         private string ValidationError = string.Empty;
 
-        private static readonly string[] StatKeys = new[]
-        {
-            "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"
-        };
+        private static IReadOnlyList<string> StatKeys => AbilityScoreKeys.Ordered;
 
         protected override async Task OnInitializedAsync()
         {

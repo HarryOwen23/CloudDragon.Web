@@ -1,3 +1,4 @@
+using System;
 using CloudDragon.Application.Interfaces;
 using CloudDragon.Infrastructure.Config;
 using Microsoft.Azure.Cosmos;
@@ -20,7 +21,12 @@ namespace CloudDragon.Infrastructure.Persistence
 
             _client = new CosmosClient(config.EndpointURI, config.PrimaryKey);
             _database = _client.GetDatabase(config.DatabaseId);
-            _containers = new Dictionary<string, Container>();
+            _containers = new Dictionary<string, Container>(StringComparer.OrdinalIgnoreCase);
+
+            if (config.Containers is null || config.Containers.Count == 0)
+            {
+                return;
+            }
 
             foreach (var entry in config.Containers)
             {
