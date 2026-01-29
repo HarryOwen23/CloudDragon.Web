@@ -58,7 +58,7 @@ namespace CloudDragon.Web.Components.Pages
         private void GenerateStandardArray()
         {
             var standard = new[] { 15, 14, 13, 12, 10, 8 };
-            for (int i = 0; i < StatKeys.Length; i++)
+            for (int i = 0; i < StatKeys.Count; i++)
             {
                 character.Stats[StatKeys[i]] = standard[i];
             }

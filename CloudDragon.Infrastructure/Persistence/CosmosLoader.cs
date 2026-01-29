@@ -1,7 +1,10 @@
 using System;
+using System.Linq;
+using System.Net;
 using CloudDragon.Application.Interfaces;
 using CloudDragon.Infrastructure.Config;
 using Microsoft.Azure.Cosmos;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace CloudDragon.Infrastructure.Persistence
@@ -9,15 +12,19 @@ namespace CloudDragon.Infrastructure.Persistence
     /// <summary>
     /// Minimal Cosmos DB access layer for loading 2014 rule resources.
     /// </summary>
-    public class Cosmos_Loader : ICosmosLoader
+    public class CosmosLoader : ICosmosLoader, IAsyncDisposable
     {
         private readonly CosmosClient _client;
         private readonly Database _database;
         private readonly Dictionary<string, Container> _containers;
+        private readonly ILogger<CosmosLoader>? _logger;
 
-        public Cosmos_Loader(IOptions<CosmosDbOptions> options)
+        public CosmosLoader(IOptions<CosmosDbOptions> options, ILogger<CosmosLoader>? logger = null)
         {
+            ArgumentNullException.ThrowIfNull(options);
+
             var config = options.Value;
+            _logger = logger;
 
             _client = new CosmosClient(config.EndpointURI, config.PrimaryKey);
             _database = _client.GetDatabase(config.DatabaseId);
@@ -49,7 +56,17 @@ namespace CloudDragon.Infrastructure.Persistence
         {
             if (_containers.TryGetValue(containerName, out var container))
             {
-                await container.UpsertItemAsync(item, new PartitionKey(partitionKey));
+                var response = await container.UpsertItemAsync(item, new PartitionKey(partitionKey));
+                if (_logger != null)
+                {
+                    _logger.LogInformation(
+                        "Upserted item into {Container} pk={PartitionKey} (RU {RequestCharge})",
+                        containerName, partitionKey, response.RequestCharge);
+                }
+            }
+            else
+            {
+                _logger?.LogWarning("Cosmos container '{Container}' is not configured; upsert skipped.", containerName);
             }
         }
 
@@ -60,11 +77,26 @@ namespace CloudDragon.Infrastructure.Persistence
                 try
                 {
                     var response = await container.ReadItemAsync<dynamic>(itemId, new PartitionKey(partitionKeyValue));
+                    if (_logger != null)
+                    {
+                        _logger.LogDebug(
+                            "Read item {ItemId} from {Container} pk={PartitionKey} (RU {RequestCharge})",
+                            itemId, containerName, partitionKeyValue, response.RequestCharge);
+                    }
                     return response.Resource;
                 }
                 catch (CosmosException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
                 {
+                    if (_logger != null)
+                    {
+                        _logger.LogInformation("Item {ItemId} not found in {Container}", itemId, containerName);
+                    }
                     return null;
+                }
+                catch (CosmosException ex)
+                {
+                    _logger?.LogError(ex, "Error reading item {ItemId} from {Container}", itemId, containerName);
+                    throw;
                 }
             }
 
@@ -81,7 +113,17 @@ namespace CloudDragon.Infrastructure.Persistence
                 while (iterator.HasMoreResults)
                 {
                     var response = await iterator.ReadNextAsync();
-                    results.AddRange(response.Resource);
+                    var page = response.Resource.ToList();
+                    results.AddRange(page);
+                    if (_logger != null)
+                    {
+                        var count = page.Count;
+                        _logger.LogInformation(
+                            "Query page from {Container} returned {Count} items (RU {RequestCharge})",
+                            containerName,
+                            count,
+                            response.RequestCharge);
+                    }
                 }
             }
 
@@ -104,7 +146,18 @@ namespace CloudDragon.Infrastructure.Persistence
                 while (iterator.HasMoreResults)
                 {
                     var response = await iterator.ReadNextAsync();
-                    results.AddRange(response.Resource);
+                    var page = response.Resource.ToList();
+                    results.AddRange(page);
+                    if (_logger != null)
+                    {
+                        var count = page.Count;
+                        _logger.LogInformation(
+                            "Query page from {Container} returned {Count} items (RU {RequestCharge}) with params {Params}",
+                            containerName,
+                            count,
+                            response.RequestCharge,
+                            string.Join(",", parameters.Select(p => p.Name)));
+                    }
                 }
             }
 
@@ -115,13 +168,47 @@ namespace CloudDragon.Infrastructure.Persistence
         {
             if (_containers.TryGetValue(containerName, out var container))
             {
-                await container.DeleteItemAsync<dynamic>(itemId, new PartitionKey(partitionKeyValue));
+                var response = await container.DeleteItemAsync<dynamic>(itemId, new PartitionKey(partitionKeyValue));
+                if (_logger != null)
+                {
+                    _logger.LogInformation(
+                        "Deleted item {ItemId} from {Container} pk={PartitionKey} (RU {RequestCharge})",
+                        itemId, containerName, partitionKeyValue, (object?)response.RequestCharge);
+                }
+            }
+            else
+            {
+                _logger?.LogWarning("Cosmos container '{Container}' is not configured; delete skipped.", containerName);
             }
         }
 
-        public Task<bool> ContainerExistsAsync(string containerName)
+        public async Task<bool> ContainerExistsAsync(string containerName)
         {
-            return Task.FromResult(_containers.ContainsKey(containerName));
+            if (!_containers.TryGetValue(containerName, out var container))
+            {
+                return false;
+            }
+
+            try
+            {
+                await container.ReadContainerAsync().ConfigureAwait(false);
+                return true;
+            }
+            catch (CosmosException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+            {
+                return false;
+            }
+            catch (CosmosException ex)
+            {
+                _logger?.LogError(ex, "Error while checking Cosmos container '{Container}' existence.", containerName);
+                return false;
+            }
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            _client.Dispose();
+            return ValueTask.CompletedTask;
         }
     }
 }

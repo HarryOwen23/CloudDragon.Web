@@ -1,6 +1,7 @@
 using System.Text.Json;
 using CloudDragon.Application.DTOs;
 using CloudDragon.Application.Interfaces;
+using Microsoft.Extensions.Logging;
 
 namespace CloudDragon.Infrastructure.Persistence
 {
@@ -10,11 +11,13 @@ namespace CloudDragon.Infrastructure.Persistence
     public class FileCharacterRepository : ICharacterRepository
     {
         private readonly string _backupRoot;
+        private readonly ILogger<FileCharacterRepository>? _logger;
 
-        public FileCharacterRepository(string? backupRoot = null)
+        public FileCharacterRepository(string? backupRoot = null, ILogger<FileCharacterRepository>? logger = null)
         {
             _backupRoot = backupRoot ?? Path.Combine(AppContext.BaseDirectory, "Persistence", "Backups");
             _backupRoot = Path.GetFullPath(_backupRoot);
+            _logger = logger;
         }
 
         private string SafePath(params string[] parts)
@@ -26,6 +29,20 @@ namespace CloudDragon.Infrastructure.Persistence
         }
 
         private static JsonSerializerOptions SerializerOptions => new() { WriteIndented = true };
+
+        private async Task<T?> ReadJsonAsync<T>(string path)
+        {
+            try
+            {
+                var json = await File.ReadAllTextAsync(path);
+                return JsonSerializer.Deserialize<T>(json);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+            {
+                _logger?.LogWarning(ex, "Failed reading JSON from {Path}", path);
+                return default;
+            }
+        }
 
         /// <inheritdoc />
         public async Task<string> CreateAsync(CharacterDto character)
@@ -41,8 +58,17 @@ namespace CloudDragon.Infrastructure.Persistence
             var dir = SafePath("Characters");
             Directory.CreateDirectory(dir);
             var path = SafePath("Characters", $"{character.Id}.json");
-            var json = JsonSerializer.Serialize(character, SerializerOptions);
-            await File.WriteAllTextAsync(path, json);
+            try
+            {
+                var json = JsonSerializer.Serialize(character, SerializerOptions);
+                await File.WriteAllTextAsync(path, json);
+                _logger?.LogInformation("Saved character {CharacterId} to {Path}", character.Id, path);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+            {
+                _logger?.LogError(ex, "Failed to save character {CharacterId} to {Path}", character.Id, path);
+                throw new InvalidOperationException($"Unable to save character data to '{path}'.", ex);
+            }
         }
 
         /// <inheritdoc />
@@ -50,8 +76,12 @@ namespace CloudDragon.Infrastructure.Persistence
         {
             var path = SafePath("Characters", $"{id}.json");
             if (!File.Exists(path)) return null;
-            var json = await File.ReadAllTextAsync(path);
-            return JsonSerializer.Deserialize<CharacterDto>(json);
+            var dto = await ReadJsonAsync<CharacterDto>(path);
+            if (dto == null)
+            {
+                throw new InvalidOperationException($"Unable to read character '{id}' from '{path}'.");
+            }
+            return dto;
         }
 
         /// <inheritdoc />
@@ -63,8 +93,7 @@ namespace CloudDragon.Infrastructure.Persistence
             var results = new List<CharacterDto>();
             foreach (var file in files)
             {
-                var json = await File.ReadAllTextAsync(file);
-                var character = JsonSerializer.Deserialize<CharacterDto>(json);
+                var character = await ReadJsonAsync<CharacterDto>(file);
                 if (character != null) results.Add(character);
             }
             return results;
@@ -75,10 +104,19 @@ namespace CloudDragon.Infrastructure.Persistence
         {
             var path = SafePath("Characters", $"{id}.json");
             if (!File.Exists(path)) return false;
-            updatedCharacter.Id = id;
-            var json = JsonSerializer.Serialize(updatedCharacter, SerializerOptions);
-            await File.WriteAllTextAsync(path, json);
-            return true;
+            try
+            {
+                updatedCharacter.Id = id;
+                var json = JsonSerializer.Serialize(updatedCharacter, SerializerOptions);
+                await File.WriteAllTextAsync(path, json);
+                _logger?.LogInformation("Updated character {CharacterId} at {Path}", id, path);
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+            {
+                _logger?.LogError(ex, "Failed to update character {CharacterId} at {Path}", id, path);
+                throw new InvalidOperationException($"Unable to update character '{id}' at '{path}'.", ex);
+            }
         }
 
         /// <inheritdoc />
@@ -86,8 +124,17 @@ namespace CloudDragon.Infrastructure.Persistence
         {
             var path = SafePath("Characters", $"{id}.json");
             if (!File.Exists(path)) return Task.FromResult(false);
-            File.Delete(path);
-            return Task.FromResult(true);
+            try
+            {
+                File.Delete(path);
+                _logger?.LogInformation("Deleted character {CharacterId} at {Path}", id, path);
+                return Task.FromResult(true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _logger?.LogError(ex, "Failed to delete character {CharacterId} at {Path}", id, path);
+                throw new InvalidOperationException($"Unable to delete character '{id}' at '{path}'.", ex);
+            }
         }
 
         /// <inheritdoc />
@@ -129,8 +176,7 @@ namespace CloudDragon.Infrastructure.Persistence
         {
             var path = SafePath($"{className}_Class_2014", $"Class_{className}.json");
             if (!File.Exists(path)) return Enumerable.Empty<string>();
-            var json = await File.ReadAllTextAsync(path);
-            var features = JsonSerializer.Deserialize<List<string>>(json);
+            var features = await ReadJsonAsync<List<string>>(path);
             return features ?? Enumerable.Empty<string>();
         }
 
@@ -139,8 +185,7 @@ namespace CloudDragon.Infrastructure.Persistence
         {
             var path = SafePath($"{className}_Class_2014", $"Subclass_{className}_{subclassName}.json");
             if (!File.Exists(path)) return Enumerable.Empty<string>();
-            var json = await File.ReadAllTextAsync(path);
-            var subclass = JsonSerializer.Deserialize<SubclassDto>(json);
+            var subclass = await ReadJsonAsync<SubclassDto>(path);
             return subclass?.Features?.Where(f => f.Level <= level).Select(f => f.Name) ?? Enumerable.Empty<string>();
         }
 
@@ -149,8 +194,7 @@ namespace CloudDragon.Infrastructure.Persistence
         {
             var path = SafePath($"{className}_Class_2014", $"Equipment_{className}.json");
             if (!File.Exists(path)) return Enumerable.Empty<string>();
-            var json = await File.ReadAllTextAsync(path);
-            var equipment = JsonSerializer.Deserialize<List<string>>(json);
+            var equipment = await ReadJsonAsync<List<string>>(path);
             return equipment ?? Enumerable.Empty<string>();
         }
 
@@ -184,8 +228,7 @@ namespace CloudDragon.Infrastructure.Persistence
         {
             var path = SafePath($"{className}_Class_2014", $"{className}_Cantrips.json");
             if (!File.Exists(path)) return Enumerable.Empty<CantripDto>();
-            var json = await File.ReadAllTextAsync(path);
-            var cantrips = JsonSerializer.Deserialize<List<CantripDto>>(json);
+            var cantrips = await ReadJsonAsync<List<CantripDto>>(path);
             return cantrips ?? Enumerable.Empty<CantripDto>();
         }
 
@@ -203,8 +246,7 @@ namespace CloudDragon.Infrastructure.Persistence
             {
                 var path = SafePath("Weapons", $"{category}.json");
                 if (!File.Exists(path)) continue;
-                var json = await File.ReadAllTextAsync(path);
-                var items = JsonSerializer.Deserialize<List<WeaponDto>>(json);
+                var items = await ReadJsonAsync<List<WeaponDto>>(path);
                 if (items != null) weapons.AddRange(items);
             }
 
@@ -226,8 +268,7 @@ namespace CloudDragon.Infrastructure.Persistence
             if (!Directory.Exists(dir)) return Enumerable.Empty<ArmorDto>();
             foreach (var file in Directory.GetFiles(dir, "*.json"))
             {
-                var json = await File.ReadAllTextAsync(file);
-                var items = JsonSerializer.Deserialize<List<ArmorDto>>(json);
+                var items = await ReadJsonAsync<List<ArmorDto>>(file);
                 if (items != null) results.AddRange(items);
             }
 
@@ -246,8 +287,7 @@ namespace CloudDragon.Infrastructure.Persistence
             var list = new List<BackgroundDto>();
             foreach (var file in Directory.GetFiles(dir, "*_Background.json"))
             {
-                var json = await File.ReadAllTextAsync(file);
-                var bg = JsonSerializer.Deserialize<BackgroundDto>(json);
+                var bg = await ReadJsonAsync<BackgroundDto>(file);
                 if (bg != null) list.Add(bg);
             }
             return list;

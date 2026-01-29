@@ -1,5 +1,7 @@
+using System.Linq;
 using CloudDragon.Application.DTOs;
 using CloudDragon.Application.Interfaces;
+using Microsoft.Extensions.Logging;
 
 namespace CloudDragon.Application.Services
 {
@@ -11,31 +13,55 @@ namespace CloudDragon.Application.Services
         private readonly ICharacterRepository _repository;
         private readonly IDiceRoller _diceRoller;
         private readonly IStatBuilder _statBuilder;
+        private readonly ILogger<CharacterService>? _logger;
 
         public CharacterService(
             ICharacterRepository repository,
             IDiceRoller diceRoller,
-            IStatBuilder statBuilder)
+            IStatBuilder statBuilder,
+            ILogger<CharacterService>? logger = null)
         {
             _repository = repository;
             _diceRoller = diceRoller;
             _statBuilder = statBuilder;
+            _logger = logger;
         }
 
-        public Task<string> CreateCharacterAsync(CharacterDto characterDto) =>
-            _repository.CreateAsync(characterDto);
+        public async Task<string> CreateCharacterAsync(CharacterDto characterDto)
+        {
+            var id = await _repository.CreateAsync(characterDto);
+            _logger?.LogInformation("Created character {CharacterId}", id);
+            return id;
+        }
 
-        public Task<CharacterDto?> GetCharacterByIdAsync(string id) =>
-            _repository.GetByIdAsync(id);
+        public async Task<CharacterDto?> GetCharacterByIdAsync(string id)
+        {
+            var result = await _repository.GetByIdAsync(id);
+            _logger?.LogDebug("Fetched character {CharacterId} (found={Found})", id, result != null);
+            return result;
+        }
 
-        public Task<IEnumerable<CharacterDto>> GetAllCharactersAsync() =>
-            _repository.GetAllAsync();
+        public async Task<IEnumerable<CharacterDto>> GetAllCharactersAsync()
+        {
+            var results = await _repository.GetAllAsync();
+            var count = results.Count();
+            _logger?.LogInformation("Fetched {Count} character(s)", count);
+            return results;
+        }
 
-        public Task<bool> UpdateCharacterAsync(string id, CharacterDto updatedCharacterDto) =>
-            _repository.UpdateAsync(id, updatedCharacterDto);
+        public async Task<bool> UpdateCharacterAsync(string id, CharacterDto updatedCharacterDto)
+        {
+            var success = await _repository.UpdateAsync(id, updatedCharacterDto);
+            _logger?.LogInformation("Updated character {CharacterId} success={Success}", id, success);
+            return success;
+        }
 
-        public Task<bool> DeleteCharacterAsync(string id) =>
-            _repository.DeleteAsync(id);
+        public async Task<bool> DeleteCharacterAsync(string id)
+        {
+            var success = await _repository.DeleteAsync(id);
+            _logger?.LogInformation("Deleted character {CharacterId} success={Success}", id, success);
+            return success;
+        }
 
         public async Task<IEnumerable<CharacterDto>> GenerateCharacterAsync(
             string prompt,
@@ -52,6 +78,7 @@ namespace CloudDragon.Application.Services
         {
             var results = new List<CharacterDto>();
             var targetCount = Math.Max(1, count);
+            _logger?.LogInformation("Generating {Count} character(s) for prompt '{Prompt}'", targetCount, prompt);
             for (var i = 0; i < targetCount; i++)
             {
                 var stats = _statBuilder.BuildRolled(_diceRoller);
@@ -70,6 +97,7 @@ namespace CloudDragon.Application.Services
                 results.Add(character);
             }
 
+            _logger?.LogDebug("Generated {GeneratedCount} characters", results.Count);
             return await Task.FromResult(results);
         }
 

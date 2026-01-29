@@ -5,6 +5,7 @@ using CloudDragon.Infrastructure.Config;
 using CloudDragon.Infrastructure.Persistence;
 using CloudDragon.Infrastructure.Services;
 using CloudDragon.Web.Components;
+using Microsoft.Extensions.Logging;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -30,15 +31,36 @@ builder.Services.AddScoped<ICharacterService, CharacterService>();
 
 // Data layer
 builder.Services.AddSingleton<ICharacterRepository>(sp =>
-    new FileCharacterRepository(Path.Combine(builder.Environment.ContentRootPath, "CloudDragon.Infrastructure", "Persistence", "Backups")));
+{
+    var logger = sp.GetRequiredService<ILogger<FileCharacterRepository>>();
+    return new FileCharacterRepository(
+        Path.Combine(builder.Environment.ContentRootPath, "CloudDragon.Infrastructure", "Persistence", "Backups"),
+        logger);
+});
 
 if (cosmosConfigured)
 {
-    builder.Services.AddSingleton<ICosmosLoader, Cosmos_Loader>();
+    builder.Services.AddSingleton<ICosmosLoader, CosmosLoader>();
     builder.Services.AddSingleton<CosmosContainerValidator>();
 }
 
 var app = builder.Build();
+
+// Log backend selection and configuration sanity
+if (cosmosConfigured)
+{
+    app.Logger.LogInformation("Data backend: Cosmos DB (database {DatabaseId})", cosmosOptions.DatabaseId);
+}
+else if (!string.IsNullOrWhiteSpace(cosmosOptions.EndpointURI) ||
+         !string.IsNullOrWhiteSpace(cosmosOptions.PrimaryKey) ||
+         !string.IsNullOrWhiteSpace(cosmosOptions.DatabaseId))
+{
+    app.Logger.LogWarning("Cosmos DB partially configured; running file-backed only. Check EndpointURI, PrimaryKey, and DatabaseId settings.");
+}
+else
+{
+    app.Logger.LogInformation("Data backend: file-based repository");
+}
 
 // Validate Cosmos containers at startup (logs warnings if missing)
 if (cosmosConfigured)
